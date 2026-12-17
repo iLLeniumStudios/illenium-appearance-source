@@ -13,6 +13,8 @@ import {
   PedHeadOverlays,
   PedHeadOverlayValue,
   PedHair,
+  PedComponent,
+  PedProp,
   CameraState,
   ClothesState,
   Tattoo,
@@ -38,6 +40,8 @@ import Modal from '../Modal';
 import Tattoos from './Tattoos';
 
 import { Wrapper, Container } from './styles';
+import Locales from '../../shared/interfaces/locales';
+import FALLBACK_LOCALES from '../../shared/locales/en';
 
 if (!import.meta.env.PROD) {
   mock('appearance_get_settings', () => ({
@@ -64,10 +68,51 @@ if (!import.meta.env.PROD) {
 
   mock('appearance_change_model', () => SETTINGS_INITIAL_STATE);
 
-  mock('appearance_change_component', () => SETTINGS_INITIAL_STATE.components);
+  mock('appearance_change_component', (component: PedComponent) =>
+    SETTINGS_INITIAL_STATE.components.find(c => c.component_id === component.component_id),
+  );
 
-  mock('appearance_change_prop', () => SETTINGS_INITIAL_STATE.props);
+  mock('appearance_change_prop', (prop: PedProp) => SETTINGS_INITIAL_STATE.props.find(p => p.prop_id === prop.prop_id));
+
+  mock('appearance_change_hair', () => SETTINGS_INITIAL_STATE.hair);
 }
+
+// Texture blacklists depend on the drawable, so a texture forced on drawable change can be blacklisted
+const getAllowedTexture = (
+  texture: number,
+  settings: { texture: { min: number; max: number }; blacklist: { textures: number[] } },
+): number => {
+  const { textures } = settings.blacklist;
+
+  if (!textures.includes(texture)) return texture;
+
+  // Props report texture.min = -1 (no prop); never pick that as a replacement texture
+  for (let allowed = Math.max(settings.texture.min, 0); allowed <= settings.texture.max; allowed++) {
+    if (!textures.includes(allowed)) return allowed;
+  }
+
+  return texture;
+};
+
+const LOCALES_MAX_ATTEMPTS = 4;
+
+const fetchLocales = async (): Promise<Locales> => {
+  for (let attempt = 1; attempt <= LOCALES_MAX_ATTEMPTS; attempt++) {
+    try {
+      const result: Locales | null = await Nui.post('appearance_get_locales');
+      if (result) return result;
+    } catch (error) {
+      console.error(`Failed to fetch locales (attempt ${attempt}/${LOCALES_MAX_ATTEMPTS})`, error);
+    }
+
+    if (attempt < LOCALES_MAX_ATTEMPTS) {
+      await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
+    }
+  }
+
+  console.error('Failed to fetch locales, falling back to English');
+  return FALLBACK_LOCALES;
+};
 
 const Appearance = () => {
   const [config, setConfig] = useState<CustomizationConfig>();
@@ -238,7 +283,17 @@ const Appearance = () => {
 
       setData(updatedData);
 
-      const updatedHairSettings = await Nui.post('appearance_change_hair', updatedHair);
+      let updatedHairSettings = await Nui.post('appearance_change_hair', updatedHair);
+
+      const allowedTexture = getAllowedTexture(updatedHair.texture, updatedHairSettings);
+
+      if (allowedTexture !== updatedHair.texture) {
+        const allowedHair = { ...updatedHair, texture: allowedTexture };
+
+        setData({ ...data, hair: allowedHair });
+
+        updatedHairSettings = await Nui.post('appearance_change_hair', allowedHair);
+      }
 
       const updatedSettings = { ...appearanceSettings, hair: updatedHairSettings };
 
@@ -304,7 +359,17 @@ const Appearance = () => {
 
       setData(updatedData);
 
-      const updatedComponentSettings = await Nui.post('appearance_change_component', updatedComponent);
+      let updatedComponentSettings = await Nui.post('appearance_change_component', updatedComponent);
+
+      const allowedTexture = getAllowedTexture(updatedComponent.texture, updatedComponentSettings);
+
+      if (allowedTexture !== updatedComponent.texture) {
+        const allowedComponent = { ...updatedComponent, texture: allowedTexture };
+
+        setData({ ...data, components: [...filteredComponents, allowedComponent] });
+
+        updatedComponentSettings = await Nui.post('appearance_change_component', allowedComponent);
+      }
 
       const filteredComponentsSettings = appearanceSettings.components.filter(c => c.component_id !== component_id);
 
@@ -366,7 +431,17 @@ const Appearance = () => {
 
       setData(updatedData);
 
-      const updatedPropSettings = await Nui.post('appearance_change_prop', updatedProp);
+      let updatedPropSettings = await Nui.post('appearance_change_prop', updatedProp);
+
+      const allowedTexture = getAllowedTexture(updatedProp.texture, updatedPropSettings);
+
+      if (allowedTexture !== updatedProp.texture) {
+        const allowedProp = { ...updatedProp, texture: allowedTexture };
+
+        setData({ ...data, props: [...filteredProps, allowedProp] });
+
+        updatedPropSettings = await Nui.post('appearance_change_prop', allowedProp);
+      }
 
       const filteredPropsSettings = appearanceSettings.props.filter(c => c.prop_id !== prop_id);
 
@@ -494,11 +569,20 @@ const Appearance = () => {
   );
 
   useEffect(() => {
-    if(!locales) {
-      Nui.post('appearance_get_locales').then(result => setLocales(result));
+    let localesLoaded = !!locales;
+
+    if(!localesLoaded) {
+      fetchLocales().then(result => {
+        localesLoaded = true;
+        setLocales(result);
+      });
     }
 
     Nui.onEvent('appearance_display', (data : any) => {
+      // Never leave an invisible menu holding NUI focus while locales are still missing
+      if (!localesLoaded) {
+        setLocales(FALLBACK_LOCALES);
+      }
       setDisplay({ appearance: true, asynchronous: data.asynchronous });
     });
 

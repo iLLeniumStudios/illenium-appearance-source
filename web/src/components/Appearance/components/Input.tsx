@@ -116,25 +116,33 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
     return _value;
   }
 
-  const checkBlacklisted = function (_value: number, blacklisted: number[], factor: number) {
+  // Returns the nearest allowed value in the stepping direction, or undefined when no other allowed value exists
+  const checkBlacklisted = function (_value: number, blacklisted: number[], factor: number): number | undefined {
     if(factor === 0) {
-      if(!isBlacklisted(_value, blacklisted)) {
-        return normalize(_value);
-      }
       factor = _value > defaultValue ? 1 : -1;
+      _value = normalize(_value);
+      if(!isBlacklisted(_value, blacklisted)) {
+        return _value;
+      }
     }
 
-    do {
+    for (let step = 0; step < max - min + 1; step++) {
       _value = normalize(_value + factor);
-    } while (isBlacklisted(_value, blacklisted))
-    return _value;
+      if (_value === defaultValue) {
+        return undefined;
+      }
+      if (!isBlacklisted(_value, blacklisted)) {
+        return _value;
+      }
+    }
+    return undefined;
   };
 
   const getSafeValue = useCallback(
     (_value: number, factor: number) => {
       return checkBlacklisted(_value, blacklisted, factor);
     },
-    [min, max, blacklisted],
+    [min, max, blacklisted, defaultValue],
   );
 
   const handleChange = useCallback(
@@ -152,6 +160,8 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
       }
 
       const safeValue = getSafeValue(parsedValue, factor);
+
+      if (safeValue === undefined) return;
 
       onChange(safeValue);
     },
