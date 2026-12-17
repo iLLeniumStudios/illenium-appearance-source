@@ -2,11 +2,16 @@ import { NuiStateProvider } from './hooks/nuiState';
 import GlobalStyles from './styles/global';
 
 import Appearance from './components/Appearance';
-import { ThemeProvider } from 'styled-components';
+import { DefaultTheme, ThemeProvider } from 'styled-components';
 import Nui from './Nui';
 import { useCallback, useEffect, useState } from 'react';
 
-const defaultTheme: any = {
+interface ThemeConfiguration {
+  currentTheme: string;
+  themes: DefaultTheme[];
+}
+
+const defaultTheme: DefaultTheme = {
   id: 'default',
   borderRadius: '4px',
   fontColor: '255, 255, 255',
@@ -24,17 +29,9 @@ const defaultTheme: any = {
 const App: React.FC = () => {
   const [currentTheme, setCurrentTheme] = useState(defaultTheme);
 
-  const getCurrentTheme = (themeData: any) => {
-    for (let index = 0; index < themeData.themes.length; index++) {
-      if (themeData.themes[index].id === themeData.currentTheme) {
-        return themeData.themes[index];
-      }
-    }
-  };
-
   const loadTheme = useCallback(async () => {
-    const themeData = await Nui.post('get_theme_configuration');
-    setCurrentTheme(getCurrentTheme(themeData));
+    const themeData: ThemeConfiguration = await Nui.post('get_theme_configuration');
+    setCurrentTheme(themeData.themes.find(theme => theme.id === themeData.currentTheme) ?? defaultTheme);
   }, []);
 
   useEffect(() => {

@@ -19,7 +19,7 @@ import { GiClothes } from 'react-icons/gi';
 import { CameraState, ClothesState, RotateState } from './interfaces';
 
 interface ToggleButtonProps {
-  active: boolean;
+  $active: boolean;
 }
 
 interface ToggleOptionProps {
@@ -29,7 +29,7 @@ interface ToggleOptionProps {
 }
 
 interface ExtendendContainerProps {
-  width: number;
+  $width: number;
 }
 
 interface ExtendendOptionProps {
@@ -97,8 +97,8 @@ const ToggleButton = styled.button<ToggleButtonProps>`
     transform: scale(0.8);
   }
 
-  ${({ active }) =>
-    active &&
+  ${({ $active }) =>
+    $active &&
     css`
       color: rgba(${props => props.theme.fontColorSelected || '0, 0, 0'}, 0.7);
       background: rgba(${props => props.theme.primaryBackgroundSelected || '255, 255, 255'}, 1);
@@ -154,7 +154,7 @@ const ExtendedContainer = styled.div<ExtendendContainerProps>`
   align-items: flex-start;
   justify-content: flex-start;
 
-  width: ${({ width }) => `${width + 40}px`};
+  width: ${({ $width }) => `${$width + 40}px`};
 
   transition: width 0.3s;
 
@@ -194,7 +194,7 @@ const ExtendedChildren = styled.div`
 
 const ToggleOption: React.FC<ToggleOptionProps> = ({ children, active, onClick }) => {
   return (
-    <ToggleButton type="button" active={active} onClick={onClick}>
+    <ToggleButton type="button" $active={active} onClick={onClick}>
       {children}
     </ToggleButton>
   );
@@ -222,7 +222,7 @@ const ExtendedOption: React.FC<ExtendendOptionProps> = ({ children, icon }) => {
   }, [setExtended]);
 
   return (
-    <ExtendedContainer width={extended ? width : 0} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+    <ExtendedContainer $width={extended ? width : 0} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
       <ExtendedIcon>{icon}</ExtendedIcon>
       <ExtendedChildren ref={ref}>{children}</ExtendedChildren>
     </ExtendedContainer>

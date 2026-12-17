@@ -1,7 +1,6 @@
 import { useCallback, useRef } from 'react';
 import styled from 'styled-components';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { valueContainerCSS } from 'react-select/src/components/containers';
 
 interface InputProps {
   title?: string;
@@ -99,7 +98,7 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
   }, [inputRef]);
 
   const isBlacklisted = function (_value: number, blacklisted: number[]) {
-    for (var i = 0; i < blacklisted.length; i++) {
+    for (let i = 0; i < blacklisted.length; i++) {
       if (blacklisted[i] == _value) {
         return true
       }
@@ -133,9 +132,7 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
 
   const getSafeValue = useCallback(
     (_value: number, factor: number) => {
-      let safeValue = _value;
-
-      return checkBlacklisted(safeValue, blacklisted, factor);
+      return checkBlacklisted(_value, blacklisted, factor);
     },
     [min, max, blacklisted],
   );

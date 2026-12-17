@@ -15,7 +15,6 @@ import {
   PedHeadOverlayValue,
   Tattoo
 } from './interfaces';
-import { useCallback } from 'react';
 
 interface HeadOverlaysProps {
   settings: {
@@ -61,17 +60,14 @@ const HeadOverlays = ({
     return null;
   }
 
-  const fadeValue = useCallback(() => {
-    const indexFade = settings?.fade?.findIndex(tattoo => tattoo.name === data.fade?.name)
+  const fadeIndex = (name?: string) => {
+    const indexFade = settings?.fade?.findIndex(tattoo => tattoo.name === name) ?? -1;
 
-    return indexFade >= 0 ? indexFade : 0
-  }, [data.fade?.name])()
+    return indexFade >= 0 ? indexFade : 0;
+  };
 
-  const storedFadeValue = useCallback(() => {
-    const indexFade = settings?.fade?.findIndex(tattoo => tattoo.name === storedData.fade?.name)
-
-    return indexFade >= 0 ? indexFade : 0
-  }, [storedData.fade?.name])()
+  const fadeValue = fadeIndex(data.fade?.name);
+  const storedFadeValue = fadeIndex(storedData.fade?.name);
 
   return (
     <Section title={locales.headOverlays.title} deps={[settings]}>
@@ -99,7 +95,7 @@ const HeadOverlays = ({
         {!automaticFade && <Input
           title={locales.headOverlays.hair.fade}
           min={0}
-          max={settings?.fade?.length - 1 ?? 0}
+          max={(settings?.fade?.length ?? 1) - 1}
           defaultValue={fadeValue}
           clientValue={storedFadeValue}
           onChange={value => handleChangeFade(value)}

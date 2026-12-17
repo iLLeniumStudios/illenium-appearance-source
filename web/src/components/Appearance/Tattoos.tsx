@@ -1,7 +1,7 @@
 import { useNuiState } from '../../hooks/nuiState';
 import Section from './components/Section';
 import Item from './components/Item';
-import { Container, FlexWrapper } from './styles';
+import { FlexWrapper } from './styles';
 import SelectTattoo from './components/SelectTattoo';
 
 import { TattoosSettings, TattooList, Tattoo } from './interfaces';
@@ -17,7 +17,7 @@ interface TattoosProps {
   handleClearTattoos: () => void;
 }
 
-const Tattoos = ({ settings, data, storedData, handleApplyTattoo, handlePreviewTattoo, handleDeleteTattoo, handleClearTattoos }: TattoosProps) => {
+const Tattoos = ({ settings, data, handleApplyTattoo, handlePreviewTattoo, handleDeleteTattoo, handleClearTattoos }: TattoosProps) => {
   const { locales } = useNuiState();
 
   const { items } = settings;

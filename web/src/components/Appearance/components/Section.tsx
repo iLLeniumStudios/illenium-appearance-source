@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, ReactNode } from 'react';
 import styled, { css } from 'styled-components';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
-import { useSpring, animated } from 'react-spring';
+import { useSpring, animated } from '@react-spring/web';
 
 interface SectionProps {
   title: string;
@@ -10,7 +10,7 @@ interface SectionProps {
 }
 
 interface HeaderProps {
-  active: boolean;
+  $active: boolean;
 }
 
 const Container = styled.div`
@@ -41,7 +41,7 @@ const Header = styled.div<HeaderProps>`
 
   z-index: 2;
 
-  background: rgba(${props => props.theme.secondaryBackground || '0, 0, 0'}, ${({ active }) => (active ? '0.9' : '0.7')});
+  background: rgba(${props => props.theme.secondaryBackground || '0, 0, 0'}, ${({ $active }) => ($active ? '0.9' : '0.7')});
 
   box-shadow: 0px 0px 5px rgb(0, 0, 0, 0.2);
 
@@ -54,8 +54,8 @@ const Header = styled.div<HeaderProps>`
     cursor: pointer;
   }
 
-  ${({ active }) =>
-    active &&
+  ${({ $active }) =>
+    $active &&
     css`
       background: rgba(${props => props.theme.primaryBackground || '0, 0, 0'}, 1);
       &:hover {
@@ -101,7 +101,7 @@ const Section: React.FC<SectionProps> = ({ children, title, deps = [] }) => {
 
   return (
     <Container>
-      <Header active={active} onClick={() => setActive(state => !state)}>
+      <Header $active={active} onClick={() => setActive(state => !state)}>
         <span>{title}</span>
         {active ? <FiChevronUp size={30} /> : <FiChevronDown size={30} />}
       </Header>

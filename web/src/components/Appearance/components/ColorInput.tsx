@@ -10,7 +10,7 @@ interface ColorInputProps {
 }
 
 interface ButtonProps {
-  selected: boolean;
+  $selected: boolean;
 }
 
 const Container = styled.div`
@@ -50,8 +50,8 @@ const Button = styled.button<ButtonProps>`
     ${props => props.theme.scaleOnHover ? 'transform: scale(1.1);' : ''}
   }
 
-  ${({ selected }) =>
-    selected &&
+  ${({ $selected }) =>
+    $selected &&
     css`
       border: 2px solid rgba(255, 255, 255, 1);
     `}
@@ -76,7 +76,7 @@ const ColorInput: React.FC<ColorInputProps> = ({ title, colors = [], defaultValu
           <Button
             key={index}
             style={{ backgroundColor: `rgb(${color[0]}, ${color[1]}, ${color[2]})` }}
-            selected={defaultValue === index}
+            $selected={defaultValue === index}
             onClick={() => selectColor(index)}
           />
         ))}

@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import styled, { ThemeContext } from 'styled-components';
-import Select from 'react-select';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import styled, { useTheme } from 'styled-components';
+import Select, { CSSObjectWithLabel } from 'react-select';
 import { useNuiState } from '../../../hooks/nuiState';
 import Button from './Button';
 import { Tattoo } from '../interfaces';
@@ -124,7 +124,6 @@ const SelectTattoo = ({
   const clientOpacity = useCallback(() => {
     if (!tattoosApplied) return defaultOpacity;
     const { name } = currentTattoo;
-    // eslint-disable-next-line no-plusplus
     for (let i = 0; i < tattoosApplied.length; i++) {
       const { name: nameApplied } = tattoosApplied[i];
       if (nameApplied === name) { 
@@ -163,7 +162,6 @@ const SelectTattoo = ({
   const isTattooApplied = useCallback(() => {
     if (!tattoosApplied) return false;
     const { name } = currentTattoo;
-    // eslint-disable-next-line no-plusplus
     for (let i = 0; i < tattoosApplied.length; i++) {
       const { name: nameApplied } = tattoosApplied[i];
       if (nameApplied === name) return true;
@@ -172,20 +170,27 @@ const SelectTattoo = ({
     return false;
   }, [tattoosApplied, currentTattoo])();
 
+  const theme = useTheme();
+  const background = `rgba(${theme.secondaryBackground || '0, 0, 0'}, 0.8)`;
+  const styles = useMemo(
+    () => ({
+      ...customStyles,
+      control: (base: CSSObjectWithLabel) => ({ ...customStyles.control(base), background }),
+      menu: (base: CSSObjectWithLabel) => ({ ...customStyles.menu(base), background }),
+      menuList: (base: CSSObjectWithLabel) => ({ ...customStyles.menuList(base), background }),
+    }),
+    [background],
+  );
+
   if (!locales) {
     return null;
   }
-
-  const themeContext = useContext(ThemeContext);
-  customStyles.control.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
-  customStyles.menu.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
-  customStyles.menuList.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
 
   return (
     <Container>
       <Select
         ref={selectRef}
-        styles={customStyles}
+        styles={styles}
         options={items.map(item => ({ value: item, label: item.label }))}
         value={{ value: currentTattoo, label }}
         onChange={handleChange}

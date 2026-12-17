@@ -1,6 +1,6 @@
-import { useContext, useRef } from 'react';
-import styled, { ThemeContext } from 'styled-components';
-import Select from 'react-select';
+import { useMemo, useRef } from 'react';
+import styled, { useTheme } from 'styled-components';
+import Select, { CSSObjectWithLabel } from 'react-select';
 
 interface SelectInputProps {
   title: string;
@@ -119,10 +119,17 @@ const SelectInput = ({ title, items, defaultValue, clientValue, onChange }: Sele
     }, 100);
   };
 
-  const themeContext = useContext(ThemeContext);
-  customStyles.control.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
-  customStyles.menu.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
-  customStyles.menuList.background = `rgba(${themeContext.secondaryBackground || '0, 0, 0'}, 0.8)`;
+  const theme = useTheme();
+  const background = `rgba(${theme.secondaryBackground || '0, 0, 0'}, 0.8)`;
+  const styles = useMemo(
+    () => ({
+      ...customStyles,
+      control: (base: CSSObjectWithLabel) => ({ ...customStyles.control(base), background }),
+      menu: (base: CSSObjectWithLabel) => ({ ...customStyles.menu(base), background }),
+      menuList: (base: CSSObjectWithLabel) => ({ ...customStyles.menuList(base), background }),
+    }),
+    [background],
+  );
 
   return (
     <Container>
@@ -132,7 +139,7 @@ const SelectInput = ({ title, items, defaultValue, clientValue, onChange }: Sele
       </span>
       <Select
         ref={selectRef}
-        styles={customStyles}
+        styles={styles}
         options={items.map(item => ({ value: item, label: item }))}
         value={{ value: defaultValue, label: defaultValue }}
         onChange={handleChange}

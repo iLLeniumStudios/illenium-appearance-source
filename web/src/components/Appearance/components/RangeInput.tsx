@@ -41,7 +41,7 @@ const Container = styled.div`
     appearance: none;
     width: 100%;
     height: 15px;
-    background: rgba(${props => props.theme.secondayBackground || '0, 0, 0'}, 0.8);
+    background: rgba(${props => props.theme.secondaryBackground || '0, 0, 0'}, 0.8);
     outline: none;
     opacity: 1;
     border-radius: 2px;

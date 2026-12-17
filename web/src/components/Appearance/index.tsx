@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTransition as useTransitionAnimation, animated } from 'react-spring';
+import { useTransition as useTransitionAnimation, animated } from '@react-spring/web';
 import { useNuiState } from '../../hooks/nuiState';
 import Nui from '../../Nui';
 import mock from '../../mock';
@@ -38,7 +38,6 @@ import Modal from '../Modal';
 import Tattoos from './Tattoos';
 
 import { Wrapper, Container } from './styles';
-import { ThemeContext } from 'styled-components';
 
 if (!import.meta.env.PROD) {
   mock('appearance_get_settings', () => ({
@@ -86,19 +85,19 @@ const Appearance = () => {
 
   const { display, setDisplay, locales, setLocales } = useNuiState();
 
-  const wrapperTransition = useTransitionAnimation(display.appearance, null, {
+  const wrapperTransition = useTransitionAnimation(display.appearance, {
     from: { transform: 'translateX(-50px)', opacity: 0 },
-    enter: { transform: 'translateY(0)', opacity: 1 },
+    enter: { transform: 'translateX(0px)', opacity: 1 },
     leave: { transform: 'translateX(-50px)', opacity: 0 },
   });
 
-  const saveModalTransition = useTransitionAnimation(saveModal, null, {
+  const saveModalTransition = useTransitionAnimation(saveModal, {
     from: { opacity: 0 },
     enter: { opacity: 1 },
     leave: { opacity: 0 },
   });
 
-  const exitModalTransition = useTransitionAnimation(exitModal, null, {
+  const exitModalTransition = useTransitionAnimation(exitModal, {
     from: { opacity: 0 },
     enter: { opacity: 1 },
     leave: { opacity: 0 },
@@ -470,8 +469,7 @@ const Appearance = () => {
     async (tattoo: Tattoo) => {
       if (!data) return;
       const { tattoos } = data;
-      const updatedTattoos = tattoos;
-      // eslint-disable-next-line prettier/prettier
+      const updatedTattoos = { ...tattoos };
       updatedTattoos[tattoo.zone] = updatedTattoos[tattoo.zone].filter(tattooDelete => tattooDelete.name !== tattoo.name);
       await Nui.post('appearance_delete_tattoo', updatedTattoos);
       setData({ ...data, tattoos: updatedTattoos });
@@ -484,7 +482,7 @@ const Appearance = () => {
       if (!data) return;
       const { tattoos } = data;
       const updatedTattoos = { ...tattoos };
-      for (var zone in updatedTattoos) {
+      for (const zone in updatedTattoos) {
         if (zone !== "ZONE_HAIR") {
           updatedTattoos[zone] = [];
         }
@@ -548,10 +546,10 @@ const Appearance = () => {
 
   return (
     <>
-      {wrapperTransition.map(
-        ({ item, key, props: style }) =>
+      {wrapperTransition(
+        (style, item) =>
           item && (
-            <animated.div key={key} style={style}>
+            <animated.div style={style}>
               <Wrapper>
                 <Container>
                   {config.ped && (
@@ -661,10 +659,10 @@ const Appearance = () => {
             </animated.div>
           ),
       )}
-      {saveModalTransition.map(
-        ({ item, key, props: style }) =>
+      {saveModalTransition(
+        (style, item) =>
           item && (
-            <animated.div key={key} style={style}>
+            <animated.div style={style}>
               <Modal
                 title={locales.modal.save.title}
                 description={locales.modal.save.description}
@@ -676,10 +674,10 @@ const Appearance = () => {
             </animated.div>
           ),
       )}
-      {exitModalTransition.map(
-        ({ item, key, props: style }) =>
+      {exitModalTransition(
+        (style, item) =>
           item && (
-            <animated.div key={key} style={style}>
+            <animated.div style={style}>
               <Modal
                 title={locales.modal.exit.title}
                 description={locales.modal.exit.description}

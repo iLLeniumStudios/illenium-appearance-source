@@ -15,7 +15,7 @@ const Container = styled.div`
   padding: 10px;
   border-radius: 2px;
 
-  background: rgba(${props => props.theme.secondayBackground || '0, 0, 0'}, 0.3);
+  background: rgba(${props => props.theme.secondaryBackground || '0, 0, 0'}, 0.3);
 
   span {
     color: rgba(${props => props.theme.fontColor || '255, 255, 255'}, 1);
