@@ -7,6 +7,8 @@ UI Source for illenium-appearance. NO SUPPORT IS PROVIDED FOR THIS. You're on yo
 | Path | What |
 | --- | --- |
 | `web/` | The `default` UI variant (React), the reference implementation of the NUI contract |
+| `variants/chase/` | The `chase` UI variant (vanilla TypeScript): card galleries with search, keyboard shortcuts, session cost. `bun run dev` there for its dev server |
+| `variants/murderface/` | The `murderface` UI variant (Svelte 5): glass side panel, drawable grids with optional thumbnails, tattoo search, outfit manager. `bun run dev` there for its dev server, `bun run check` for its type check |
 | `loader/index.html` | The resource's `ui_page`: asks Lua which variant the server uses and opens it |
 | `contract/` | NUI contract shared by all variants: TypeScript types, the mock NUI and its captured data |
 | `docs/nui-contract.md` | Every NUI callback and message, and the feature negotiation |
@@ -77,3 +79,7 @@ and lists the callbacks posted (`calls`). `mockGetUi=fail` makes `appearance_get
 ## Credits
 
 - [fivem-appearance](https://github.com/pedr0fontoura/fivem-appearance)
+- `chase` variant: ported from [chase5m/illenium-appearance](https://github.com/chase5m/illenium-appearance) by chase5m
+  (chasedevelopments), MIT; see `variants/chase/LICENSE` and `variants/chase/NOTICE`
+- `murderface` variant: ported from [fruitmob/murderface-appearance](https://github.com/fruitmob/murderface-appearance) by
+  fruitmob, MIT; see `variants/murderface/LICENSE` and `variants/murderface/NOTICE`

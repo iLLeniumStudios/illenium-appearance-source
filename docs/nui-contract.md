@@ -42,8 +42,15 @@ something a variant does not implement.
 | `clothingGroups` | `Config.ClothingGroups` not empty | Shows `appearanceSettings.clothingGroups` sections | — |
 | `autoArms` | `Config.AutoArms` | Applies `linkedComponents` from `appearance_change_component` | Switches the arms with a new top |
 | `pedsInClothingShops` | `Config.EnablePedsInClothingShops` | Informational; `config.ped` of `appearance_get_data` decides per menu | — |
-| `clothingItems` | (later) clothing as inventory items | Reserved | Reserved |
-| `outfitsInEditor` | (later) outfits inside the editor | Reserved | Reserved |
+| `clothingItems` | `Config.ClothingItems.enabled` | Marks owned / free pieces, shows the per-piece cart and total in shops, "owned only" filter in the wardrobe, take-off buttons (see [Clothing items](#clothing-items)) | Sends `appearanceSettings.clothingItems` (the server enforces ownership and prices either way) |
+| `outfitsInEditor` | `Config.OutfitsInEditor` | Outfit panel (when `config.components`): list, wear, save / overwrite (see [Outfits in the editor](#outfits-in-the-editor)) | Answers the outfit callbacks |
+| `starterOutfits` | `Config.StarterOutfits.enabled` | Starter outfit list when `config.starterOutfits` (character creation) | Answers `appearance_get_starter_outfits`, applies starter outfits |
+| `randomOutfit` | `Config.RandomOutfit.enabled` | "Random outfit" button (when `config.components` or `config.props`) posting `appearance_random_outfit` | Answers `appearance_random_outfit` |
+| `faceImportExport` | `Config.FaceImportExport` | Face code export / import (freemode, `config.headBlend` and `config.faceFeatures`; see [Face codes](#face-codes)) | — (imports go through the change callbacks) |
+| `cameraLight` | `Config.CameraLight` | Light toggle; initial state in `appearance_display.camera.light` | — (the light itself follows the config; without the toggle it stays on) |
+| `cameraPoses` | `Config.CameraPoses` | Pose selector posting `appearance_set_pose`; initial pose in `appearance_display.camera.pose` | — |
+| `cameraTurnPed` | `Config.CameraTurnPed` (and `Config.EnableOrbitCamera`) | Right-button drag turns the ped: `pedYaw` of `appearance_orbit_camera` | Applies `pedYaw` |
+| `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
 
 1. The variant reports what it implements once its message handlers are registered: `appearance_ui_ready`.
 2. Each `appearance_display` carries `features`: every server feature mapped to `true` when the server enables it
@@ -77,7 +84,9 @@ With `appearance_display.asynchronous` true, request settings first and data aft
 | --- | --- | --- | --- |
 | `appearance_set_camera` | `'default' \| 'head' \| 'body' \| 'bottom' \| 'current'` | `1` | Preset camera; `current` re-applies the active preset (ends a side rotation). |
 | `appearance_rotate_camera` | `'left' \| 'right'` | `1` | Moves the camera to one side of the active preset. |
-| `appearance_orbit_camera` | `{ yaw: number, height: number, zoom: number }` | `1` | Relative: degrees around the ped, metres up, wheel steps (positive = further). Throttle (~30 Hz). Feature `orbitCamera`. |
+| `appearance_orbit_camera` | `{ yaw: number, height: number, zoom: number, pitch?: number, pedYaw?: number }` | `1` | Relative: degrees around the ped, metres up, wheel steps (positive = further), degrees of tilt (positive = from higher up, clamped to about -35°..+65°), degrees to turn the ped (positive = counter-clockwise; only with feature `cameraTurnPed`). Throttle (~30 Hz). Feature `orbitCamera`. |
+| `appearance_set_light` | `{ enabled: boolean }` | `1` | Key light on the ped for the rest of the visit. Feature `cameraLight`. |
+| `appearance_set_pose` | `{ pose: 'none' \| 'idle' \| 'armsOut' \| 'handsUp' }` | `1` | `none` stands still, `idle` is the character creator's idle loop for the ped's gender. Kept through ped turns and model changes; ends with the visit. Feature `cameraPoses`. |
 | `appearance_turn_around` | — | `1` | Turns the ped 180°. |
 | `rotate_left` / `rotate_right` | — | `1` | Turns the ped 10° (default UI: `a` / `d` keys outside text inputs). |
 
@@ -114,6 +123,19 @@ pick an allowed one and post the change again.
 | `appearance_remove_clothes` | `'head' \| 'body' \| 'bottom'` | `1` | Takes that part off temporarily (with animation). |
 | `appearance_wear_clothes` | `{ data: PedAppearance, key: 'head' \| 'body' \| 'bottom' }` | `1` | Puts that part of `data` back on. |
 
+### Outfits in the editor
+
+Outfits are applied to the ped like any other change: nothing is stored until `appearance_save` (or undone by
+`appearance_exit`). Lua answers these only while its feature is active; ids are opaque strings Lua issued.
+
+| Callback | Request | Response | Notes |
+| --- | --- | --- | --- |
+| `appearance_get_outfits` | — | `EditorOutfitList` = `{ outfits: { id, name, source: 'player' \| 'job' \| 'gang' }[], saved: number, max: number }` | Player outfits, then the job / gang outfits the player may wear, for the **current ped model**: fetch again after `appearance_change_model`. `saved` / `max`: player outfits stored (every model) / `Config.MaxOutfits`. Feature `outfitsInEditor`. |
+| `appearance_apply_outfit` | `{ id: string }` | `{ appearanceSettings, appearanceData }` or `false` | Puts the outfit (an id from either list) on the ped: only the clothing sections this menu edits (`componentConfig` / `propConfig`, never the tracker slot), hair and makeup stored with it only when `config.headOverlays`. Replace both like `appearance_change_model` (the clothes toggles are all on again). `false`: unknown id or not allowed in this menu. Features `outfitsInEditor` / `starterOutfits`. |
+| `appearance_save_outfit` | `{ name: string }` (new) or `{ id: string }` (overwrite a `player` outfit) | `SaveOutfitResponse` = `EditorOutfitList & { success: boolean, error?: 'limit' \| 'exists' \| 'invalid' \| 'failed' }` | Saves the clothes the ped **wears now** (read by Lua, never from the request) through the server's outfit validation; hair and makeup come from the stored appearance (`Config.OutfitsIncludeHairAndMakeup`). The answer carries the updated list. Clothes taken off with `appearance_remove_clothes` are missing from the ped, so offer saving only while every clothes toggle is on. Feature `outfitsInEditor`. |
+| `appearance_get_starter_outfits` | — | `{ outfits: EditorOutfit[] }` (`source` `'starter'`) | Outfits admins picked (`/starteroutfits`) for the current ped model; empty unless `config.starterOutfits`. Fetch again after `appearance_change_model`. Feature `starterOutfits`. |
+| `appearance_random_outfit` | — | `{ appearanceSettings, appearanceData }` | Random legs, shoes, undershirt and top, and with a chance a hat and glasses (`Config.RandomOutfit`): only sections open in this menu, blacklist / whitelist respected, the tracker slot untouched; arms follow the top when `Config.AutoArms` is on. Replace both. Feature `randomOutfit`. |
+
 ### Closing
 
 | Callback | Request | Response | Notes |
@@ -125,8 +147,81 @@ pick an allowed one and post the change again.
 
 | Type | Payload | Notes |
 | --- | --- | --- |
-| `appearance_display` | `{ asynchronous: boolean, features?: Partial<Record<UIFeature, boolean>> }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). |
+| `appearance_display` | `{ asynchronous: boolean, camera?: { light: boolean, pose: CameraPose }, features?: Partial<Record<UIFeature, boolean>> }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). `camera`: state of the camera extras at open. |
 | `appearance_hide` | `{}` | The menu closed (save or exit). Reset state; the next `appearance_display` starts a new visit. |
+
+## Face codes
+
+With feature `faceImportExport` the UI offers the head of a freemode ped as a JSON string to copy, and imports one
+pasted back. `createFaceCode(appearance)` / `parseFaceCode(text, appearanceSettings)` in the contract
+([`face.ts`](../contract/src/face.ts)) read and write the shared format, so codes move between variants:
+
+```json
+{ "version": 1, "model": "mp_f_freemode_01", "headBlend": { … }, "faceFeatures": { … }, "headOverlays": { … },
+  "hair": { "style": 0, "color": 0, "highlight": 0, "texture": 0 }, "eyeColor": 0 }
+```
+
+`parseFaceCode` rejects text that is not a version 1 code (`json`, `version`), misses a value (`shape`) or has one
+outside the current settings' ranges or the hair blacklist (`range`); it keeps only keys the settings know. Import
+applies the code through the normal change callbacks, so blacklists and the server's save validation still apply:
+head blend and face features always (the feature is only offered with `config.headBlend` and `config.faceFeatures`),
+head overlays, hair and eye colour only when `config.headOverlays`. Correct the hair texture from the settings
+`appearance_change_hair` returns, as for any style change.
+
+## Thumbnails
+
+With feature `thumbnails`, `appearanceSettings.thumbnails` (from `appearance_get_settings` and `appearance_change_model`)
+holds URL templates for the current ped: `{ component: string, prop: string, perTexture: boolean }`. It is absent for
+peds without an image set (only the freemode peds have one) and when the server has thumbnails off.
+
+Lua already substituted `{resource}`, `{gender}` (`male` / `female`) and `{type}`; the UI substitutes per item:
+
+| Token | Value |
+| --- | --- |
+| `{id}` | Component id (0-11) or prop id (0-7) |
+| `{drawable}` | Drawable (props: no image for `-1`) |
+| `{texture}` | Texture, or `0` when `perTexture` is false |
+| `{textureSuffix}` | `""` for texture 0, else `_<texture>` (uz_AutoShot file names) |
+
+`thumbnailUrl(settings, kind, id, drawable, texture)` in the contract does this. UIs must:
+
+- fall back to the text / number view of an item whose image fails to load (missing files are normal: images may
+  only exist for some drawables);
+- load lazily and render long lists in batches (a slot can have hundreds of drawables);
+- keep the steppers working without images.
+
+## Clothing items
+
+With feature `clothingItems`, every clothing piece (a drawable + texture of a component or prop) is an inventory item.
+Worn pieces are on the ped, the rest is in the inventory. `appearanceSettings.clothingItems` (from
+`appearance_get_settings` and `appearance_change_model`) describes the current ped model; it is absent when the
+feature is off or the model has no clothing items (then nothing changes for the UI). No callback or message is added:
+the UI keeps posting the usual changes and `appearance_save`, and the server decides what is kept and charged.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `mode` | `'shop' \| 'wardrobe' \| 'free'` | `shop`: pieces not owned are bought on save; `wardrobe`: only owned and free pieces are kept on save, others revert; `free`: character creation / ped menu, nothing is required or charged |
+| `basePrice` | `number` | Shop: charged once on save on top of the pieces (the store price); 0 elsewhere |
+| `prices` | `{ kind, id, price }[]` | Price of a new piece per slot (`kind`: `'component'` / `'prop'`, `id`: component / prop id); missing slots cost 0 |
+| `owned` | `{ kind, id, drawable, texture, label, count, worn }[]` | Pieces the character owns for this model: `worn` on the ped, `count` copies in the inventory. Drawables are already resolved for this client (addon collections) |
+| `free` | `{ kind, id, all, drawables, takeOff? }[]` | Pieces that never need an item: `all` = the whole slot (the arms), else `drawables` in any texture. Props: `-1` (no prop) is always free. `takeOff`: drawable that "take off" puts on (props: `-1`) |
+
+The contract's helpers implement the rules the server applies; UIs should use them rather than re-deriving them:
+
+- `clothingPieceStatus(settings, piece)`: `free`, `worn`, `owned` (in the inventory: taken out on save), `buy` (shop)
+  or `missing` (wardrobe: reverts on save). Show it on the selected drawable (badge) and, where a variant lists drawables,
+  on each entry.
+- `clothingCart(settings, initialAppearance, currentAppearance)`: the changed slots that need an item and the `total`
+  saving charges (`basePrice` + bought pieces). Shops show it before saving (default UI: a panel at the end of the menu
+  and the save confirmation). `initialAppearance` is the `appearanceData` of `appearance_get_data`; after a model change every
+  piece of the new model counts (as on the server, which compares with the character's stored look of that model).
+- `ownedClothingDrawables(settings, kind, id)` / `ownedClothingTextures(...)`: what the wardrobe's "owned only" filter
+  steps through (like a clothing group). Keep blacklists / whitelists: skip drawables the slot's `blacklist` forbids.
+- Take off: post `appearance_change_component` with the slot's `takeOff` drawable (texture 0), or
+  `appearance_change_prop` with drawable `-1`. On save, the server returns the removed piece to the inventory.
+
+Hide all of it when the feature is `false` or `clothingItems` is absent. Prices are informational: the server recomputes
+them, refuses a purchase the player cannot pay and re-applies the stored look when it keeps less than was submitted.
 
 ## Mock NUI
 
@@ -137,3 +232,8 @@ server ([`data.json`](../contract/src/mock/data.json)) and exposes `window.__NUI
 
 - Variant dev server: install it before rendering, behind a dev-only dynamic import (see `web/src/index.tsx`).
 - Built pages: `bun run serve` serves `web/dist` with the mock injected into every page; `bun run smoke` drives it.
+- `installMockNui({ thumbnails })` sets `appearanceSettings.thumbnails` (default: inline SVG placeholders for components,
+  missing images for props to exercise the fallback; `null` for none). `display()` sends `camera: { light: true, pose: 'none' }`.
+- `installMockNui({ clothingItems })` sets `appearanceSettings.clothingItems` while the feature is negotiated (default:
+  `mockClothingItems('shop')`, a shop visit with worn and inventory pieces; `null` for none). Built pages take
+  `?mockClothingItems=shop|wardrobe|free|off`.

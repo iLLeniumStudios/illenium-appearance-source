@@ -175,7 +175,8 @@ async function smokeVariant(cdp, baseUrl, variant) {
 
     const expected = (variant.smoke?.localeKeys ?? DEFAULT_LOCALE_KEYS).map(localeText);
     await waitFor(`the main menu (${expected.join(", ")})`, () =>
-      page.evaluate(`(() => { const text = document.body.innerText; return ${JSON.stringify(expected)}.every(s => text.includes(s)); })()`),
+      // Case-insensitive: innerText applies CSS text-transform (uppercase headings)
+      page.evaluate(`(() => { const text = document.body.innerText.toLowerCase(); return ${JSON.stringify(expected)}.every(s => text.includes(s.toLowerCase())); })()`),
     );
     await sleep(500); // let entry animations settle for the screenshot
 

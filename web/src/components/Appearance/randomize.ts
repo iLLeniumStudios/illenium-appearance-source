@@ -1,4 +1,4 @@
-import {
+import type {
   AppearanceSettings,
   PedAppearance,
   PedFaceFeatures,

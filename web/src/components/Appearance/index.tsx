@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTransition as useTransitionAnimation, animated } from '@react-spring/web';
-import { FaDice } from 'react-icons/fa';
+import { FaDice, FaRandom } from 'react-icons/fa';
 import { useNuiState } from '../../hooks/nuiState';
 import Nui from '../../Nui';
 
 import {
   type DisplayPayload,
+  type CameraDisplayState,
+  type CameraPose,
   type Locales,
   isFeatureEnabled,
   CustomizationConfig,
@@ -44,26 +46,17 @@ import { FADE_ZONE, previewOf, withFade, withoutTattoo, withoutTattoos, withTatt
 import Button from './components/Button';
 import { randomizeAppearance } from './randomize';
 import useCameraOrbit from './useCameraOrbit';
+import CameraControls from './CameraControls';
+import { ThumbnailsContext } from './Thumbnails';
+import EditorOutfits from './EditorOutfits';
+import StarterOutfits from './StarterOutfits';
+import FaceCodeSection from './FaceCodeSection';
+import useEditorExtras from './useEditorExtras';
+import { getAllowedTexture } from './textures';
+import { ClothingCartPanel, ClothingItemsContext, ClothingItemsToolbar, saveDescription } from './ClothingItems';
 
 import { Wrapper, Container } from './styles';
 import FALLBACK_LOCALES from '../../shared/locales/en';
-
-// Texture blacklists depend on the drawable, so a texture forced on drawable change can be blacklisted
-const getAllowedTexture = (
-  texture: number,
-  settings: { texture: { min: number; max: number }; blacklist: { textures: number[] } },
-): number => {
-  const { textures } = settings.blacklist;
-
-  if (!textures.includes(texture)) return texture;
-
-  // Props report texture.min = -1 (no prop); never pick that as a replacement texture
-  for (let allowed = Math.max(settings.texture.min, 0); allowed <= settings.texture.max; allowed++) {
-    if (!textures.includes(allowed)) return allowed;
-  }
-
-  return texture;
-};
 
 // Separates the components the game changed along with the requested one (e.g. arms matching a new jacket) from its settings
 const splitLinkedComponents = ({ linkedComponents = [], ...settings }: ChangeComponentResult) => ({ settings, linkedComponents });
@@ -98,9 +91,13 @@ const Appearance = () => {
   const [camera, setCamera] = useState(CAMERA_INITIAL_STATE);
   const [rotate, setRotate] = useState(ROTATE_INITIAL_STATE);
   const [clothes, setClothes] = useState(CLOTHES_INITIAL_STATE);
+  // Light and pose as Lua started them for this visit (appearance_display.camera)
+  const [cameraExtras, setCameraExtras] = useState<CameraDisplayState>();
 
   const [saveModal, setSaveModal] = useState(false);
   const [exitModal, setExitModal] = useState(false);
+  // Clothing items' "owned only" filter as the player set it this visit; unset = on in the wardrobe, off in shops
+  const [ownedOnly, setOwnedOnly] = useState<boolean>();
 
   const { display, setDisplay, locales, setLocales } = useNuiState();
 
@@ -520,7 +517,32 @@ const Appearance = () => {
     setAppearanceSettings({ ...appearanceSettings, hair: hairSettings });
   }, [data, appearanceSettings, isPedMale]);
 
-  const cameraOrbit = useCameraOrbit();
+  const { handleAppearanceUpdate, handleRandomOutfit, handleImportFace } = useEditorExtras({
+    data,
+    appearanceSettings,
+    config,
+    setData,
+    setAppearanceSettings,
+    setClothes,
+  });
+
+  const turnPed = isFeatureEnabled(display.features, 'cameraTurnPed');
+  const cameraOrbit = useCameraOrbit({ turnPed });
+
+  const handleLightChange = useCallback((enabled: boolean) => {
+    setCameraExtras(state => state && { ...state, light: enabled });
+    Nui.post('appearance_set_light', { enabled });
+  }, []);
+
+  const handlePoseChange = useCallback((pose: CameraPose) => {
+    setCameraExtras(state => state && { ...state, pose });
+    Nui.post('appearance_set_pose', { pose });
+  }, []);
+
+  const handleResetView = useCallback(() => {
+    setRotate(ROTATE_INITIAL_STATE);
+    Nui.post('appearance_set_camera', 'current');
+  }, []);
 
   const filterTattoos = (tattooSettings: TattoosSettings) => {
     const items: TattooList = {};
@@ -586,6 +608,7 @@ const Appearance = () => {
         setLocales(FALLBACK_LOCALES);
       }
       setDisplay({ appearance: true, asynchronous: data.asynchronous, features: data.features });
+      setCameraExtras(data.camera);
     });
 
     Nui.onEvent('appearance_hide', () => {
@@ -595,6 +618,8 @@ const Appearance = () => {
       //setAppearanceSettings(SETTINGS_INITIAL_STATE);
       setCamera(CAMERA_INITIAL_STATE);
       setRotate(ROTATE_INITIAL_STATE);
+      setCameraExtras(undefined);
+      setOwnedOnly(undefined);
     });
   }, []);
 
@@ -632,6 +657,13 @@ const Appearance = () => {
 
   const clothingGroups = isFeatureEnabled(display.features, 'clothingGroups') ? appearanceSettings.clothingGroups : undefined;
 
+  const clothingItemsSettings = isFeatureEnabled(display.features, 'clothingItems') ? appearanceSettings.clothingItems : undefined;
+  const clothingItems = clothingItemsSettings && {
+    settings: clothingItemsSettings,
+    ownedOnly: ownedOnly ?? clothingItemsSettings.mode === 'wardrobe',
+    initial: storedData,
+  };
+
   return (
     <>
       {wrapperTransition(
@@ -639,13 +671,32 @@ const Appearance = () => {
           item && (
             <animated.div style={style}>
               <Wrapper {...(isFeatureEnabled(display.features, 'orbitCamera') ? cameraOrbit : {})}>
+                <ThumbnailsContext.Provider
+                  value={isFeatureEnabled(display.features, 'thumbnails') ? appearanceSettings.thumbnails : undefined}
+                >
+                <ClothingItemsContext.Provider value={clothingItems}>
                 <Container>
+                  {clothingItems && (config.components || config.props) && (
+                    <ClothingItemsToolbar
+                      ownedOnly={clothingItems.ownedOnly}
+                      onToggleOwnedOnly={() => setOwnedOnly(!clothingItems.ownedOnly)}
+                    />
+                  )}
                   {/* Only when the whole head is editable (new characters, ped menu): a random face is a starting point there */}
                   {isFeatureEnabled(display.features, 'randomize') && isPedFreemodeModel && config.headBlend && config.faceFeatures && config.headOverlays && (
                     <Button onClick={handleRandomize} width="100%" margin="0 0 10px 0">
                       <FaDice size={16} />
                       {locales.randomize}
                     </Button>
+                  )}
+                  {isFeatureEnabled(display.features, 'randomOutfit') && (config.components || config.props) && (
+                    <Button onClick={handleRandomOutfit} width="100%" margin="0 0 10px 0">
+                      <FaRandom size={16} />
+                      {locales.randomOutfit}
+                    </Button>
+                  )}
+                  {isFeatureEnabled(display.features, 'starterOutfits') && config.starterOutfits && (
+                    <StarterOutfits model={data.model} onAppearanceUpdate={handleAppearanceUpdate} />
                   )}
                   {config.ped && (
                     <Ped
@@ -672,6 +723,9 @@ const Appearance = () => {
                           data={data.faceFeatures}
                           handleFaceFeatureChange={handleFaceFeatureChange}
                         />
+                      )}
+                      {isFeatureEnabled(display.features, 'faceImportExport') && isPedFreemodeModel && config.headBlend && config.faceFeatures && (
+                        <FaceCodeSection data={data} settings={appearanceSettings} onImport={handleImportFace} />
                       )}
                       {config.headOverlays && (
                         <HeadOverlays
@@ -727,6 +781,13 @@ const Appearance = () => {
                       groups={clothingGroups}
                     />
                   )}
+                  {isFeatureEnabled(display.features, 'outfitsInEditor') && config.components && (
+                    <EditorOutfits
+                      model={data.model}
+                      clothesOff={clothes.head || clothes.body || clothes.bottom}
+                      onAppearanceUpdate={handleAppearanceUpdate}
+                    />
+                  )}
                   {isPedFreemodeModel && config.tattoos && (
                     <Tattoos
                       settings={filterTattoos(appearanceSettings.tattoos)}
@@ -738,7 +799,20 @@ const Appearance = () => {
                       handleClearTattoos={handleClearTattoos}
                     />
                   )}
+                  {clothingItems && (config.components || config.props) && <ClothingCartPanel current={data} />}
                 </Container>
+                </ClothingItemsContext.Provider>
+                </ThumbnailsContext.Provider>
+                <CameraControls
+                  locales={locales}
+                  light={cameraExtras && isFeatureEnabled(display.features, 'cameraLight') ? cameraExtras.light : undefined}
+                  pose={cameraExtras && isFeatureEnabled(display.features, 'cameraPoses') ? cameraExtras.pose : undefined}
+                  orbit={isFeatureEnabled(display.features, 'orbitCamera')}
+                  turnPed={turnPed}
+                  onLightChange={handleLightChange}
+                  onPoseChange={handlePoseChange}
+                  onResetView={handleResetView}
+                />
                 <Options
                   camera={camera}
                   rotate={rotate}
@@ -762,7 +836,7 @@ const Appearance = () => {
             <animated.div style={style}>
               <Modal
                 title={locales.modal.save.title}
-                description={locales.modal.save.description}
+                description={saveDescription(locales, clothingItems, data)}
                 accept={locales.modal.accept}
                 decline={locales.modal.decline}
                 handleAccept={() => handleSave(true)}

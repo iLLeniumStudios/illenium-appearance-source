@@ -3,14 +3,17 @@
 //   ?mockVariant=<name>  variant appearance_get_ui answers with (default: "default")
 //   ?mockDisplay=1       open the menu as soon as the variant reports appearance_ui_ready
 //   ?mockGetUi=fail      appearance_get_ui fails, as when Lua never answers (the loader falls back to "default")
+//   ?mockClothingItems=shop|wardrobe|free|off   mode of appearanceSettings.clothingItems (feature clothingItems), off: none
 // sessionStorage "illenium-appearance:mock:getUiAnswers" counts the appearance_get_ui requests answered in this tab.
 import { installMockNui } from "./index";
+import { mockClothingItems } from "./clothingItems";
+import type { ClothingItemsMode } from "../clothingItems";
 
 const STORAGE_PREFIX = "illenium-appearance:mock:";
 const ANSWERS_KEY = STORAGE_PREFIX + "getUiAnswers";
 const params = new URLSearchParams(window.location.search);
 
-for (const key of ["mockVariant", "mockDisplay", "mockGetUi"]) {
+for (const key of ["mockVariant", "mockDisplay", "mockGetUi", "mockClothingItems"]) {
   const value = params.get(key);
   if (value !== null) sessionStorage.setItem(STORAGE_PREFIX + key, value);
 }
@@ -20,8 +23,15 @@ const variant =
 const getUiFails =
   sessionStorage.getItem(STORAGE_PREFIX + "mockGetUi") === "fail";
 
+const clothingItemsMode =
+  sessionStorage.getItem(STORAGE_PREFIX + "mockClothingItems") ?? "shop";
+
 installMockNui({
   variant,
+  clothingItems:
+    clothingItemsMode === "off"
+      ? null
+      : mockClothingItems(clothingItemsMode as ClothingItemsMode),
   autoDisplay: sessionStorage.getItem(STORAGE_PREFIX + "mockDisplay") === "1",
   handlers: {
     appearance_get_ui: () => {

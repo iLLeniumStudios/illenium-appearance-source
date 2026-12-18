@@ -9,7 +9,22 @@ import type { ThemeConfiguration, UIFeature, UIReadyRequest } from '@illenium-ap
 import { version } from '../package.json';
 
 // Optional features this variant implements (see docs/nui-contract.md)
-const SUPPORTED_FEATURES: UIFeature[] = ['orbitCamera', 'randomize', 'clothingGroups', 'autoArms', 'pedsInClothingShops'];
+const SUPPORTED_FEATURES: UIFeature[] = [
+  'orbitCamera',
+  'randomize',
+  'clothingGroups',
+  'autoArms',
+  'pedsInClothingShops',
+  'clothingItems',
+  'cameraLight',
+  'cameraPoses',
+  'cameraTurnPed',
+  'thumbnails',
+  'outfitsInEditor',
+  'starterOutfits',
+  'randomOutfit',
+  'faceImportExport',
+];
 
 const defaultTheme: DefaultTheme = {
   id: 'default',

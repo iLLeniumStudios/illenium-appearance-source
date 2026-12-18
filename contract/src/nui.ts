@@ -15,6 +15,12 @@ import type {
   TattooList,
 } from "./appearance";
 import type { Locales } from "./locales";
+import type {
+  EditorOutfitList,
+  SaveOutfitRequest,
+  SaveOutfitResponse,
+  StarterOutfitList,
+} from "./outfits";
 import type { ThemeConfiguration } from "./theme";
 
 // The NUI contract every UI variant implements; docs/nui-contract.md describes each entry in prose.
@@ -30,7 +36,14 @@ export type UIFeature =
   | "autoArms"
   | "pedsInClothingShops"
   | "clothingItems"
-  | "outfitsInEditor";
+  | "outfitsInEditor"
+  | "starterOutfits"
+  | "randomOutfit"
+  | "faceImportExport"
+  | "cameraLight"
+  | "cameraPoses"
+  | "cameraTurnPed"
+  | "thumbnails";
 
 export const UI_FEATURES: readonly UIFeature[] = [
   "orbitCamera",
@@ -40,6 +53,13 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "pedsInClothingShops",
   "clothingItems",
   "outfitsInEditor",
+  "cameraLight",
+  "cameraPoses",
+  "cameraTurnPed",
+  "thumbnails",
+  "starterOutfits",
+  "randomOutfit",
+  "faceImportExport",
 ];
 
 /** `true`: enabled by the server and reported by the running variant. Missing keys mean disabled. */
@@ -59,9 +79,31 @@ export interface UIReadyRequest {
   features: UIFeature[];
 }
 
+/** `none` stands still; `idle` is the character creator's idle loop (male / female) */
+export type CameraPose = "none" | "idle" | "armsOut" | "handsUp";
+
+export const CAMERA_POSES: readonly CameraPose[] = [
+  "none",
+  "idle",
+  "armsOut",
+  "handsUp",
+];
+
+/** Editor camera extras as Lua starts them for this visit */
+export interface CameraDisplayState {
+  /** Key light on the ped is on (feature `cameraLight`) */
+  light: boolean;
+  /** Active pose (feature `cameraPoses`) */
+  pose: CameraPose;
+}
+
 export interface OrbitCameraDelta {
   /** degrees around the ped */
   yaw: number;
+  /** degrees of tilt, positive = view from higher up; optional (older UIs move the look-at height only) */
+  pitch?: number;
+  /** degrees to turn the ped itself, positive = counter-clockwise; ignored unless feature `cameraTurnPed` is active */
+  pedYaw?: number;
   /** metres to raise the view */
   height: number;
   /** wheel steps, positive = further away */
@@ -97,6 +139,8 @@ export interface NuiCallbacks {
   appearance_turn_around: { request: Empty; response: 1 };
   appearance_rotate_camera: { request: "left" | "right"; response: 1 };
   appearance_orbit_camera: { request: OrbitCameraDelta; response: 1 };
+  appearance_set_light: { request: { enabled: boolean }; response: 1 };
+  appearance_set_pose: { request: { pose: CameraPose }; response: 1 };
   rotate_left: { request: Empty; response: 1 };
   rotate_right: { request: Empty; response: 1 };
   appearance_change_model: { request: string; response: AppearanceUpdate };
@@ -121,6 +165,21 @@ export interface NuiCallbacks {
     response: 1;
   };
   appearance_remove_clothes: { request: ClothesKey; response: 1 };
+  appearance_get_outfits: { request: Empty; response: EditorOutfitList };
+  /** `false`: unknown outfit or not allowed in this menu */
+  appearance_apply_outfit: {
+    request: { id: string };
+    response: AppearanceUpdate | false;
+  };
+  appearance_save_outfit: {
+    request: SaveOutfitRequest;
+    response: SaveOutfitResponse;
+  };
+  appearance_get_starter_outfits: {
+    request: Empty;
+    response: StarterOutfitList;
+  };
+  appearance_random_outfit: { request: Empty; response: AppearanceUpdate };
   appearance_save: { request: PedAppearance; response: 1 };
   appearance_exit: { request: Empty; response: 1 };
 }
@@ -133,6 +192,8 @@ export type NuiResponse<K extends NuiCallbackName> =
 export interface DisplayPayload {
   /** Load settings before data instead of in parallel (Config.AsynchronousLoading) */
   asynchronous: boolean;
+  /** Camera extras state at open; absent from resources without them */
+  camera?: CameraDisplayState;
   /** Absent when the resource predates feature negotiation */
   features?: UIFeatureFlags;
 }

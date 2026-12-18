@@ -1,9 +1,12 @@
+import { useContext } from 'react';
 import { useNuiState } from '../../hooks/nuiState';
 
 import Section from './components/Section';
 import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import Input from './components/Input';
+import DrawableThumbnails from './Thumbnails';
+import { ClothingItemBar, ClothingItemsContext, ownedOnlySettings } from './ClothingItems';
 
 import { ClothingGroupSettings, ComponentConfig, ComponentSettings, PedComponent } from '@illenium-appearance/contract';
 
@@ -49,9 +52,15 @@ const Components = ({
   groups = [],
 }: ComponentsProps) => {
   const { locales } = useNuiState();
+  const clothingItems = useContext(ClothingItemsContext);
 
+  // With clothing items' "owned only" filter, pieces the character does not own join the blacklist
   const settingsById = settings.reduce((object, { component_id, drawable, texture, blacklist }) => {
-    return { ...object, [component_id]: { drawable, texture, blacklist } };
+    const current = data.find(c => c.component_id === component_id)?.drawable ?? 0;
+    return {
+      ...object,
+      [component_id]: ownedOnlySettings(clothingItems, 'component', component_id, { drawable, texture, blacklist }, current),
+    };
   }, {} as DataById<Omit<ComponentSettings, 'component_id'>>);
 
   const componentsById: any = data.reduce((object, { component_id, drawable, texture }) => {
@@ -65,6 +74,29 @@ const Components = ({
   if (!locales) {
     return null;
   }
+
+  // Under the steppers: ownership and take off (feature clothingItems), image strip / grid (feature thumbnails); each
+  // renders nothing while its feature is off
+  const slotExtras = (componentId: number, drawables?: number[]) => (
+    <>
+      <ClothingItemBar
+        kind="component"
+        id={componentId}
+        drawable={componentsById[componentId].drawable}
+        texture={componentsById[componentId].texture}
+        onTakeOff={value => handleComponentDrawableChange(componentId, value)}
+      />
+      <DrawableThumbnails
+        kind="component"
+        id={componentId}
+        drawable={componentsById[componentId].drawable}
+        texture={componentsById[componentId].texture}
+        settings={settingsById[componentId]}
+        drawables={drawables}
+        onSelect={value => handleComponentDrawableChange(componentId, value)}
+      />
+    </>
+  );
 
   const componentGroups = groups.filter(({ component_id }) => {
     if (component_id === undefined || !componentConfig[COMPONENT_CONFIG_KEYS[component_id]]) return false;
@@ -117,6 +149,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(1, value)}
           />
         </FlexWrapper>
+        {slotExtras(1)}
       </Item>}
       {componentConfig.scarfAndChains && !hasTracker && <Item title={locales.components.scarfAndChains}>
         <FlexWrapper>
@@ -139,6 +172,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(7, value)}
           />
         </FlexWrapper>
+        {slotExtras(7)}
       </Item>}
       {componentConfig.jackets && <Item title={locales.components.jackets}>
         <FlexWrapper>
@@ -161,6 +195,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(11, value)}
           />
         </FlexWrapper>
+        {slotExtras(11)}
       </Item>}
       {componentConfig.shirts && <Item title={locales.components.shirt}>
         <FlexWrapper>
@@ -183,6 +218,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(8, value)}
           />
         </FlexWrapper>
+        {slotExtras(8)}
       </Item>}
       {componentConfig.bodyArmor && <Item title={locales.components.bodyArmor}>
         <FlexWrapper>
@@ -205,6 +241,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(9, value)}
           />
         </FlexWrapper>
+        {slotExtras(9)}
       </Item>}
       {componentConfig.bags && <Item title={locales.components.bags}>
         <FlexWrapper>
@@ -227,6 +264,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(5, value)}
           />
         </FlexWrapper>
+        {slotExtras(5)}
       </Item>}
       {componentConfig.upperBody && <Item title={locales.components.upperBody}>
         <FlexWrapper>
@@ -249,6 +287,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(3, value)}
           />
         </FlexWrapper>
+        {slotExtras(3)}
       </Item>}
       {componentConfig.lowerBody && <Item title={locales.components.lowerBody}>
         <FlexWrapper>
@@ -271,6 +310,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(4, value)}
           />
         </FlexWrapper>
+        {slotExtras(4)}
       </Item>}
       {componentConfig.shoes && <Item title={locales.components.shoes}>
         <FlexWrapper>
@@ -293,6 +333,7 @@ const Components = ({
             onChange={value => handleComponentTextureChange(6, value)}
           />
         </FlexWrapper>
+        {slotExtras(6)}
       </Item>}
       {componentConfig.decals && <Item title={locales.components.decals}>
         <FlexWrapper>
@@ -315,10 +356,14 @@ const Components = ({
             onChange={value => handleComponentTextureChange(10, value)}
           />
         </FlexWrapper>
+        {slotExtras(10)}
       </Item>}
     </Section>
     {componentGroups.map(({ id, label, component_id, drawables }) => {
       const componentId = component_id as number;
+      // "Owned only" (clothingItems): skip the group positions whose drawable the filter blacklists
+      const blocked = new Set(clothingItems?.ownedOnly ? settingsById[componentId].blacklist.drawables : []);
+      const blockedPositions = drawables.flatMap((drawable, index) => (blocked.has(drawable) ? [index + 1] : []));
       return (
         <Section key={id} title={label}>
           <Item>
@@ -328,6 +373,7 @@ const Components = ({
                 title={locales.components.drawable}
                 min={1}
                 max={drawables.length}
+                blacklisted={blockedPositions}
                 defaultValue={drawables.indexOf(componentsById[componentId].drawable) + 1}
                 clientValue={drawables.indexOf(storedComponentsById[componentId].drawable) + 1}
                 onChange={value => handleComponentDrawableChange(componentId, drawables[value - 1])}
@@ -342,6 +388,7 @@ const Components = ({
                 onChange={value => handleComponentTextureChange(componentId, value)}
               />
             </FlexWrapper>
+            {slotExtras(componentId, drawables)}
           </Item>
         </Section>
       );

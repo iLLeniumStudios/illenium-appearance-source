@@ -1,5 +1,8 @@
 // Appearance data and settings exchanged over NUI (shapes produced by illenium-appearance/game/customization.lua)
 
+import type { ClothingItemsSettings } from "./clothingItems";
+import type { ThumbnailSettings } from "./thumbnails";
+
 export interface PedHeadBlend {
   shapeFirst: number;
   shapeSecond: number;
@@ -259,6 +262,10 @@ export interface AppearanceSettings {
   eyeColor: EyeColorSettings;
   tattoos: TattoosSettings;
   clothingGroups?: ClothingGroupSettings[];
+  /** Clothing image URL templates for this ped (feature `thumbnails`); absent when there are none */
+  thumbnails?: ThumbnailSettings;
+  /** Owned pieces and prices (feature `clothingItems`); absent when off or the model has no clothing items */
+  clothingItems?: ClothingItemsSettings;
 }
 
 export interface CustomizationConfig {
@@ -274,6 +281,8 @@ export interface CustomizationConfig {
   enableExit: boolean;
   hasTracker: boolean;
   automaticFade: boolean;
+  /** Character creation: offer the starter outfits (feature `starterOutfits`) */
+  starterOutfits?: boolean;
 }
 
 export interface ComponentConfig {

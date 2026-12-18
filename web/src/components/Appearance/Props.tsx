@@ -1,9 +1,12 @@
+import { useContext } from 'react';
 import { useNuiState } from '../../hooks/nuiState';
 
 import Section from './components/Section';
 import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import Input from './components/Input';
+import DrawableThumbnails from './Thumbnails';
+import { ClothingItemBar, ClothingItemsContext, ownedOnlySettings } from './ClothingItems';
 
 import { ClothingGroupSettings, PropSettings, PedProp, PropConfig } from '@illenium-appearance/contract';
 
@@ -40,9 +43,15 @@ const Props = ({
   groups = [],
 }: PropsProps) => {
   const { locales } = useNuiState();
+  const clothingItems = useContext(ClothingItemsContext);
 
+  // With clothing items' "owned only" filter, pieces the character does not own join the blacklist
   const settingsById = settings.reduce((object, { prop_id, drawable, texture, blacklist }) => {
-    return { ...object, [prop_id]: { drawable, texture, blacklist } };
+    const current = data.find(p => p.prop_id === prop_id)?.drawable ?? -1;
+    return {
+      ...object,
+      [prop_id]: ownedOnlySettings(clothingItems, 'prop', prop_id, { drawable, texture, blacklist }, current),
+    };
   }, {} as DataById<Omit<PropSettings, 'prop_id'>>);
 
   const propsById: any = data.reduce((object, { prop_id, drawable, texture }) => {
@@ -56,6 +65,29 @@ const Props = ({
   if (!locales) {
     return null;
   }
+
+  // Under the steppers: ownership and take off (feature clothingItems), image strip / grid (feature thumbnails); each
+  // renders nothing while its feature is off
+  const slotExtras = (propId: number, drawables?: number[]) => (
+    <>
+      <ClothingItemBar
+        kind="prop"
+        id={propId}
+        drawable={propsById[propId].drawable}
+        texture={propsById[propId].texture}
+        onTakeOff={value => handlePropDrawableChange(propId, value)}
+      />
+      <DrawableThumbnails
+        kind="prop"
+        id={propId}
+        drawable={propsById[propId].drawable}
+        texture={propsById[propId].texture}
+        settings={settingsById[propId]}
+        drawables={drawables}
+        onSelect={value => handlePropDrawableChange(propId, value)}
+      />
+    </>
+  );
 
   const propGroups = groups.filter(({ prop_id }) => prop_id !== undefined && propConfig[PROP_CONFIG_KEYS[prop_id]]);
 
@@ -83,6 +115,7 @@ const Props = ({
             onChange={value => handlePropTextureChange(0, value)}
           />
         </FlexWrapper>
+        {slotExtras(0)}
       </Item>}
       {propConfig.glasses && <Item title={locales.props.glasses}>
         <FlexWrapper>
@@ -105,6 +138,7 @@ const Props = ({
             onChange={value => handlePropTextureChange(1, value)}
           />
         </FlexWrapper>
+        {slotExtras(1)}
       </Item>}
       {propConfig.ear && <Item title={locales.props.ear}>
         <FlexWrapper>
@@ -127,6 +161,7 @@ const Props = ({
             onChange={value => handlePropTextureChange(2, value)}
           />
         </FlexWrapper>
+        {slotExtras(2)}
       </Item>}
       {propConfig.watches && <Item title={locales.props.watches}>
         <FlexWrapper>
@@ -149,6 +184,7 @@ const Props = ({
             onChange={value => handlePropTextureChange(6, value)}
           />
         </FlexWrapper>
+        {slotExtras(6)}
       </Item>}
       {propConfig.bracelets && <Item title={locales.props.bracelets}>
         <FlexWrapper>
@@ -171,10 +207,14 @@ const Props = ({
             onChange={value => handlePropTextureChange(7, value)}
           />
         </FlexWrapper>
+        {slotExtras(7)}
       </Item>}
     </Section>
     {propGroups.map(({ id, label, prop_id, drawables }) => {
       const propId = prop_id as number;
+      // "Owned only" (clothingItems): skip the group positions whose drawable the filter blacklists
+      const blocked = new Set(clothingItems?.ownedOnly ? settingsById[propId].blacklist.drawables : []);
+      const blockedPositions = drawables.flatMap((drawable, index) => (blocked.has(drawable) ? [index + 1] : []));
       return (
         <Section key={id} title={label}>
           <Item>
@@ -184,6 +224,7 @@ const Props = ({
                 title={locales.props.drawable}
                 min={1}
                 max={drawables.length}
+                blacklisted={blockedPositions}
                 defaultValue={drawables.indexOf(propsById[propId].drawable) + 1}
                 clientValue={drawables.indexOf(storedPropsById[propId].drawable) + 1}
                 onChange={value => handlePropDrawableChange(propId, drawables[value - 1])}
@@ -198,6 +239,7 @@ const Props = ({
                 onChange={value => handlePropTextureChange(propId, value)}
               />
             </FlexWrapper>
+            {slotExtras(propId, drawables)}
           </Item>
         </Section>
       );

@@ -1,0 +1,161 @@
+.ph-fill {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  vertical-align: middle;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+.ph-person {
+  -webkit-mask-image: url(./icons/person.svg);
+  mask-image: url(./icons/person.svg);
+}
+.ph-users {
+  -webkit-mask-image: url(./icons/users.svg);
+  mask-image: url(./icons/users.svg);
+}
+.ph-scan {
+  -webkit-mask-image: url(./icons/scan.svg);
+  mask-image: url(./icons/scan.svg);
+}
+.ph-eye {
+  -webkit-mask-image: url(./icons/eye.svg);
+  mask-image: url(./icons/eye.svg);
+}
+.ph-dna {
+  -webkit-mask-image: url(./icons/dna.svg);
+  mask-image: url(./icons/dna.svg);
+}
+.ph-triangle {
+  -webkit-mask-image: url(./icons/triangle.svg);
+  mask-image: url(./icons/triangle.svg);
+}
+.ph-smiley {
+  -webkit-mask-image: url(./icons/smiley.svg);
+  mask-image: url(./icons/smiley.svg);
+}
+.ph-lips {
+  -webkit-mask-image: url(./icons/lips.svg);
+  mask-image: url(./icons/lips.svg);
+}
+.ph-head-circuit {
+  -webkit-mask-image: url(./icons/head-circuit.svg);
+  mask-image: url(./icons/head-circuit.svg);
+}
+.ph-arrows-horizontal {
+  -webkit-mask-image: url(./icons/arrows-horizontal.svg);
+  mask-image: url(./icons/arrows-horizontal.svg);
+}
+.ph-t-shirt {
+  -webkit-mask-image: url(./icons/t-shirt.svg);
+  mask-image: url(./icons/t-shirt.svg);
+}
+.ph-hand {
+  -webkit-mask-image: url(./icons/hand.svg);
+  mask-image: url(./icons/hand.svg);
+}
+.ph-pants {
+  -webkit-mask-image: url(./icons/pants.svg);
+  mask-image: url(./icons/pants.svg);
+}
+.ph-sneaker {
+  -webkit-mask-image: url(./icons/sneaker.svg);
+  mask-image: url(./icons/sneaker.svg);
+}
+.ph-mask-happy {
+  -webkit-mask-image: url(./icons/mask-happy.svg);
+  mask-image: url(./icons/mask-happy.svg);
+}
+.ph-backpack {
+  -webkit-mask-image: url(./icons/backpack.svg);
+  mask-image: url(./icons/backpack.svg);
+}
+.ph-diamond {
+  -webkit-mask-image: url(./icons/diamond.svg);
+  mask-image: url(./icons/diamond.svg);
+}
+.ph-shield {
+  -webkit-mask-image: url(./icons/shield.svg);
+  mask-image: url(./icons/shield.svg);
+}
+.ph-sticker {
+  -webkit-mask-image: url(./icons/sticker.svg);
+  mask-image: url(./icons/sticker.svg);
+}
+.ph-baseball-cap {
+  -webkit-mask-image: url(./icons/baseball-cap.svg);
+  mask-image: url(./icons/baseball-cap.svg);
+}
+.ph-sunglasses {
+  -webkit-mask-image: url(./icons/sunglasses.svg);
+  mask-image: url(./icons/sunglasses.svg);
+}
+.ph-watch {
+  -webkit-mask-image: url(./icons/watch.svg);
+  mask-image: url(./icons/watch.svg);
+}
+.ph-circle {
+  -webkit-mask-image: url(./icons/circle.svg);
+  mask-image: url(./icons/circle.svg);
+}
+.ph-user {
+  -webkit-mask-image: url(./icons/user.svg);
+  mask-image: url(./icons/user.svg);
+}
+.ph-dots-nine {
+  -webkit-mask-image: url(./icons/dots-nine.svg);
+  mask-image: url(./icons/dots-nine.svg);
+}
+.ph-paint-brush {
+  -webkit-mask-image: url(./icons/paint-brush.svg);
+  mask-image: url(./icons/paint-brush.svg);
+}
+.ph-magnifying-glass {
+  -webkit-mask-image: url(./icons/magnifying-glass.svg);
+  mask-image: url(./icons/magnifying-glass.svg);
+}
+.ph-funnel {
+  -webkit-mask-image: url(./icons/funnel.svg);
+  mask-image: url(./icons/funnel.svg);
+}
+.ph-check {
+  -webkit-mask-image: url(./icons/check.svg);
+  mask-image: url(./icons/check.svg);
+}
+.ph-caret-left {
+  -webkit-mask-image: url(./icons/caret-left.svg);
+  mask-image: url(./icons/caret-left.svg);
+}
+.ph-mouse {
+  -webkit-mask-image: url(./icons/mouse.svg);
+  mask-image: url(./icons/mouse.svg);
+}
+.ph-hair-dryer {
+  -webkit-mask-image: url(./icons/hair-dryer.svg);
+  mask-image: url(./icons/hair-dryer.svg);
+}
+.ph-user-focus {
+  -webkit-mask-image: url(./icons/user-focus.svg);
+  mask-image: url(./icons/user-focus.svg);
+}
+.ph-clock {
+  -webkit-mask-image: url(./icons/clock.svg);
+  mask-image: url(./icons/clock.svg);
+}
+.ph-flower {
+  -webkit-mask-image: url(./icons/flower.svg);
+  mask-image: url(./icons/flower.svg);
+}
+.ph-sun {
+  -webkit-mask-image: url(./icons/sun.svg);
+  mask-image: url(./icons/sun.svg);
+}
+.ph-dots-six {
+  -webkit-mask-image: url(./icons/dots-six.svg);
+  mask-image: url(./icons/dots-six.svg);
+}
