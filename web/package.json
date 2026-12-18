@@ -17,6 +17,7 @@
     "start": "vite",
     "build": "tsc && vite build",
     "lint": "eslint src",
+    "test": "vitest run",
     "format": "prettier --write \"src/**/*.ts\""
   },
   "browserslist": {
@@ -43,6 +44,7 @@
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
