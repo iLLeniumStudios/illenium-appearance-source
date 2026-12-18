@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ui:
+    name: test, lint, build, smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - name: Unit tests (default UI)
+        run: bun run test
+      - name: Lint (default UI)
+        run: bun run lint
+      - name: Build every variant (includes the chase and murderface type checks)
+        run: bun run build
+      - name: Smoke test every variant through the loader (headless Chrome)
+        run: bun run smoke
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-output
+          path: smoke-output/
+          if-no-files-found: ignore
