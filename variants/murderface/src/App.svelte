@@ -92,9 +92,15 @@
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    // Typing in a text field must not spin the ped (number inputs take no letters)
+    // Typing in a text field must not spin the ped (number inputs take no letters); a focused select takes letters as
+    // typeahead
     const target = event.target;
-    if ((target instanceof HTMLInputElement && target.type !== 'number') || target instanceof HTMLTextAreaElement) return;
+    if (
+      (target instanceof HTMLInputElement && target.type !== 'number') ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    )
+      return;
     if (event.key === 'a') store.rotatePed('left');
     else if (event.key === 'd') store.rotatePed('right');
   }
@@ -215,7 +221,15 @@
         {#if store.feature('cameraPoses')}
           <label class="pose">
             <span>{t.camera.pose}</span>
-            <select value={store.pose} onchange={event => store.setPose((event.currentTarget as HTMLSelectElement).value as CameraPose)}>
+            <select
+              value={store.pose}
+              onchange={event => {
+                const select = event.currentTarget as HTMLSelectElement;
+                store.setPose(select.value as CameraPose);
+                // Give A / D back to the ped: a focused select would take them as typeahead
+                select.blur();
+              }}
+            >
               {#each CAMERA_POSES as pose (pose)}
                 <option value={pose}>{t.camera.poses[pose]}</option>
               {/each}

@@ -46,7 +46,8 @@ const summary = ({ id, name, source }: MockOutfit): EditorOutfit => ({
 
 /** Outfit lists kept per mock install, so saved outfits show up in the next appearance_get_outfits */
 export function editorOutfitHandlers(
-  appearanceSettings: AppearanceSettings,
+  // Like appearance_get_settings: with clothingItems while that feature is active
+  currentSettings: () => AppearanceSettings,
   data: { config: CustomizationConfig; appearanceData: PedAppearance },
 ): MockHandlers {
   const outfits = structuredClone(OUTFITS);
@@ -74,7 +75,7 @@ export function editorOutfitHandlers(
       ];
     }
     return {
-      appearanceSettings: structuredClone(appearanceSettings),
+      appearanceSettings: currentSettings(),
       appearanceData: structuredClone(appearance),
     };
   };

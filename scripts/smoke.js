@@ -100,9 +100,15 @@ async function launchBrowser(executable) {
   );
 
   const portFile = path.join(profile, "DevToolsActivePort");
-  const [port, browserPath] = await waitFor("the browser's DevTools port", () =>
-    existsSync(portFile) ? readFileSync(portFile, "utf8").split(/\r?\n/) : undefined,
-  );
+  const [port, browserPath] = await waitFor("the browser's DevTools port", () => {
+    // The browser may still be writing the file (EBUSY on Windows, or only the port line so far)
+    try {
+      const lines = readFileSync(portFile, "utf8").split(/\r?\n/);
+      return lines[0] && lines[1] ? lines : undefined;
+    } catch {
+      return undefined;
+    }
+  });
   const cdp = new Cdp(`ws://127.0.0.1:${port}${browserPath}`);
   await cdp.open();
 

@@ -70,7 +70,7 @@ const HeadOverlays = ({
   const storedFadeValue = fadeIndex(storedData.fade?.name);
 
   return (
-    <Section title={locales.headOverlays.title} deps={[settings]}>
+    <Section title={locales.headOverlays.title}>
       <Item title={locales.headOverlays.hair.title}>
         <Input
           title={locales.headOverlays.hair.style}

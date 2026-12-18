@@ -82,7 +82,7 @@ export class AppearanceStore {
   settings = $state<AppearanceSettings>();
   /** Current appearance, as edited */
   data = $state<PedAppearance>();
-  /** What the clothing items cart compares against: the opening look, or the new ped's after a model change */
+  /** The look the menu opened with: what the clothing items cart compares against (another model prices every piece) */
   cartBase = $state<PedAppearance>();
   loadFailed = $state(false);
   camera = $state<CameraKey>('default');
@@ -221,10 +221,11 @@ export class AppearanceStore {
     else send('appearance_remove_clothes', key);
   }
 
-  /** Answers that replace the whole ped (outfits, random outfit): every range may have changed */
+  /** Answers that replace the whole ped (outfits, random outfit): every range may have changed, every piece is worn again */
   applyUpdate(update: AppearanceUpdate): void {
     this.settings = update.appearanceSettings;
     this.data = update.appearanceData;
+    this.stripped = { head: false, body: false, bottom: false };
   }
 
   /** Features outfitsInEditor / starterOutfits; false when Lua refused the outfit */
@@ -282,7 +283,6 @@ export class AppearanceStore {
         const result = await post('appearance_change_model', next);
         if (visit !== this.#visit) return;
         this.settings = result.appearanceSettings;
-        this.cartBase = structuredClone(result.appearanceData);
         this.data = result.appearanceData;
         next = this.#modelQueue !== next ? this.#modelQueue : undefined;
         this.#modelQueue = undefined;
@@ -326,7 +326,8 @@ export class AppearanceStore {
     this.data.hair = hair;
 
     let hairSettings = await post('appearance_change_hair', hair);
-    const texture = allowedTexture(hair.texture, hairSettings);
+    // The texture range belongs to the style: a face code from another server may name a texture this style lacks
+    const texture = allowedTexture(hair.texture > hairSettings.texture.max ? 0 : hair.texture, hairSettings);
     if (texture !== hair.texture) {
       const allowed = { ...hair, texture };
       if (visit === this.#visit && this.data) this.data.hair = allowed;

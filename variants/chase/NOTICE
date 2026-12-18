@@ -10,6 +10,8 @@ Changed for this repository: speaks the shared NUI contract (contract/, docs/nui
 colours and the negotiated features; the private camera and outfit callbacks and the hotlinked ShortByte / Stuyk
 catalog images were removed (thumbnails come from the server's own image templates, feature `thumbnails`).
 
-Third-party assets:
+Third-party assets (in the built UI the licence texts are in licenses/ next to this file):
 - Phosphor Icons (src/icons), MIT, Copyright (c) 2023 Phosphor Icons: static/licenses/Phosphor-MIT.txt
 - Barlow Condensed font (@fontsource/barlow-condensed), SIL Open Font License 1.1: static/licenses/Barlow-OFL.txt
+LICENSE is kept as published upstream: the web/static/... and web/dist/... paths in its notices refer to the upstream
+repository; the files above are their counterparts here. The ShortByte / Stuyk catalogues it names are not used.

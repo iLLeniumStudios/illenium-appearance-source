@@ -47,7 +47,7 @@ const StarterOutfits = ({ model, onAppearanceUpdate }: StarterOutfitsProps) => {
   if (!locales || outfits.length === 0) return null;
 
   return (
-    <Section title={locales.starterOutfits.title} deps={[outfits, failed]}>
+    <Section title={locales.starterOutfits.title}>
       <Item title={locales.starterOutfits.description}>
         {outfits.map(outfit => (
           <Row key={outfit.id}>

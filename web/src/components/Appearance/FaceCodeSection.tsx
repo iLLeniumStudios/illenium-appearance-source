@@ -75,7 +75,7 @@ const FaceCodeSection = ({ data, settings, onImport }: FaceCodeSectionProps) => 
   };
 
   return (
-    <Section title={locales.faceCode.title} deps={[mode, status]}>
+    <Section title={locales.faceCode.title}>
       <Item>
         <Row>
           <ActionButton type="button" style={{ flex: 1 }} onClick={openExport}>

@@ -620,6 +620,8 @@ const Appearance = () => {
       setRotate(ROTATE_INITIAL_STATE);
       setCameraExtras(undefined);
       setOwnedOnly(undefined);
+      // Lua restores the ped on close: the next menu starts with every piece worn
+      setClothes(CLOTHES_INITIAL_STATE);
     });
   }, []);
 

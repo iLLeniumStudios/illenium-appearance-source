@@ -158,13 +158,18 @@ let clothes: Record<ClothesKey, boolean> = { head: false, body: false, bottom: f
 /** Tattoo picked in the gallery: previewed on the ped until applied */
 let tattoo: { name: string; opacity: number } | undefined;
 
+/** wornOutfit: the outfit the clothes still equal (selected card); updateTarget: the player outfit applied last, which
+ * "update" overwrites even after pieces changed */
 let outfits: EditorOutfitList | undefined,
   starterOutfits: EditorOutfit[] = [],
   wornOutfit = "",
+  updateTarget = "",
   outfitName = "";
 let faceCode = { mode: "export" as "export" | "import", text: "" };
 
 let queue = createUpdates();
+/** Thumbnail URLs that failed to load: not requested again on later renders */
+const failedImages = new Set<string>();
 
 const L = () => locales ?? FALLBACK_LOCALES;
 const enabled = (feature: UIFeature) => isFeatureEnabled(features, feature);
@@ -185,6 +190,9 @@ const esc = (value: unknown) =>
   );
 
 const icon = (name: string) => `<i aria-hidden="true" class="ph-fill ph-${name}"></i>`;
+const NO_CLOTHES_OFF: Record<ClothesKey, boolean> = { head: false, body: false, bottom: false };
+/** Lua saves outfits from what the ped wears: not while a clothes toggle has pieces off */
+const clothesOff = () => clothes.head || clothes.body || clothes.bottom;
 
 function createUpdates() {
   return new AppearanceUpdates(
@@ -330,8 +338,8 @@ function cameraFor(id: TabId, key: string): CameraKey {
   }
 }
 
+// Always posted, also for the current preset: Lua queues a request that arrives during a transition
 function setCamera(key: CameraKey) {
-  if (key === camera && !rotation) return;
   camera = key;
   rotation = undefined;
   send(post("appearance_set_camera", key));
@@ -415,6 +423,19 @@ function sectionSlot(key = section): Slot | undefined {
 const clothingItems = (): ClothingItemsSettings | undefined =>
   enabled("clothingItems") ? settings?.clothingItems : undefined;
 
+/** The slot's piece when the visit started (same model): it is worn, so neither charged nor hidden by "owned only" */
+function initialPiece(slot: Slot): { drawable: number; texture: number } | undefined {
+  if (!initial || initial.model !== appearance?.model) return;
+  return slot.kind === "component"
+    ? initial.components.find((c) => c.component_id === slot.id)
+    : initial.props.find((p) => p.prop_id === slot.id);
+}
+
+/** "Owned only" applies to slots with a choice: not without clothing items, in free mode or for free-for-all slots */
+function ownedFilterApplies(items: ClothingItemsSettings | undefined, slot: Slot): items is ClothingItemsSettings {
+  return !!items && items.mode !== "free" && !clothingSlotRule(items, slot.kind, slot.id)?.all;
+}
+
 function statusBadge(status: ClothingPieceStatus, price: number): Pick<Card, "badge" | "badgeClass"> {
   const l = L().clothingItems;
   switch (status) {
@@ -438,7 +459,7 @@ function drawableBadge(slot: Slot, drawable: number): Pick<Card, "badge" | "badg
   const piece = { kind: slot.kind, id: slot.id, drawable, texture: 0 };
   if (isFreeClothingPiece(items, piece)) return {};
   const owned = items.owned.filter((o) => o.kind === slot.kind && o.id === slot.id && o.drawable === drawable);
-  const status: ClothingPieceStatus = owned.some((o) => o.worn)
+  const status: ClothingPieceStatus = owned.some((o) => o.worn) || initialPiece(slot)?.drawable === drawable
     ? "worn"
     : owned.some((o) => o.count > 0)
       ? "owned"
@@ -450,7 +471,10 @@ function textureBadge(slot: Slot, texture: number): Pick<Card, "badge" | "badgeC
   const items = clothingItems();
   if (!items || items.mode === "free") return {};
   const piece = { kind: slot.kind, id: slot.id, drawable: slot.value.drawable, texture };
-  return statusBadge(clothingPieceStatus(items, piece), clothingSlotPrice(items, slot.kind, slot.id));
+  const start = initialPiece(slot);
+  const unchanged = !!start && start.drawable === piece.drawable && (piece.drawable < 0 || start.texture === texture);
+  const status = unchanged && !isFreeClothingPiece(items, piece) ? "worn" : clothingPieceStatus(items, piece);
+  return statusBadge(status, clothingSlotPrice(items, slot.kind, slot.id));
 }
 
 function thumbnail(slot: Slot, drawable: number, texture = 0): string | undefined {
@@ -479,7 +503,7 @@ function cardHtml({ key, label, selected = false, current = false, icon: image, 
   const classes = ["tile", visual ? "captioned catalog-card" : "", selected ? "selected" : "", current ? "current" : ""];
   return `<button class="${classes.join(" ")}" data-choice="${esc(key)}" aria-label="${esc(label)}" aria-pressed="${selected}" title="${esc(label)}">${
     visual ? `<div class="catalog-fallback">${image ? icon(image) : ""}</div>` : ""
-  }${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ""}${
+  }${src && !failedImages.has(src) ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ""}${
     badge ? `<em class="badge ${badgeClass ?? ""}">${esc(badge)}</em>` : ""
   }<span>${esc(label)}</span>${selected ? icon("check") : ""}</button>`;
 }
@@ -514,8 +538,8 @@ function range(key: string, label: string, value: number, min: number, max: numb
 
 function searchBar() {
   const l = L();
-  const items = clothingItems();
-  const owned = items && items.mode !== "free" && !!sectionSlot();
+  const slot = sectionSlot();
+  const owned = !!slot && ownedFilterApplies(clothingItems(), slot);
   return `<div class="search">${icon("magnifying-glass")}<input type="search" data-search aria-label="${esc(l.editor.search)}" placeholder="${esc(l.editor.search)}" value="${esc(query)}">${
     owned
       ? `<button data-action="owned-only" title="${esc(l.clothingItems.ownedOnly)}" aria-label="${esc(l.clothingItems.ownedOnly)}" aria-pressed="${ownedOnly}" class="${ownedOnly ? "active" : ""}">${icon("backpack")}</button>`
@@ -660,13 +684,15 @@ function slotPanel(): Panel {
   if (!slot) return [`<p class="empty">${esc(l.editor.noResults)}</p>`];
 
   const items = clothingItems();
-  const filterOwned = ownedOnly && items && items.mode !== "free";
+  const filterOwned = ownedOnly && ownedFilterApplies(items, slot);
+  const start = initialPiece(slot);
   let drawables = slot.group
     ? slot.group.drawables.filter((d) => !slot.limits.blacklist.drawables.includes(d))
     : values(slot.limits.drawable, slot.limits.blacklist.drawables);
   if (filterOwned) {
-    const owned = ownedClothingDrawables(items, slot.kind, slot.id);
-    drawables = drawables.filter((d) => owned.includes(d));
+    const owned = new Set(ownedClothingDrawables(items, slot.kind, slot.id));
+    if (start) owned.add(start.drawable);
+    drawables = drawables.filter((d) => owned.has(d));
   }
 
   const cards = drawables.map((drawable, index): Card =>
@@ -685,6 +711,7 @@ function slotPanel(): Panel {
   let textures = slot.value.drawable < 0 ? [] : values({ min: Math.max(slot.limits.texture.min, 0), max: slot.limits.texture.max }, slot.limits.blacklist.textures);
   if (filterOwned) {
     const owned = ownedClothingTextures(items, slot.kind, slot.id, slot.value.drawable);
+    if (start && start.drawable === slot.value.drawable) owned.push(start.texture);
     if (owned.length > 0) textures = textures.filter((t) => owned.includes(t));
   }
   let aside = textures.length
@@ -734,10 +761,14 @@ function outfitPanel(): Panel {
     content +=
       heading(l.outfits.title, outfits ? ` <small>${esc(format(l.outfits.count, outfits.saved, outfits.max))}</small>` : "") +
       (list.length ? gallery(list.map(outfitCard), "", false) : `<p class="empty">${esc(l.outfits.empty)}</p>`);
-    const worn = list.find((o) => o.id === wornOutfit && o.source === "player");
+    const target = list.find((o) => o.id === updateTarget && o.source === "player");
+    // Saving while a clothes toggle is off would store the stripped look
+    const off = clothesOff() ? "disabled" : "";
     aside =
-      `<form class="outfit-form" data-form="save-outfit"><input data-outfit-name maxlength="50" aria-label="${esc(l.outfits.namePlaceholder)}" placeholder="${esc(l.outfits.namePlaceholder)}" value="${esc(outfitName)}"><button type="submit">${esc(l.outfits.save)}</button></form>` +
-      (worn ? `<div class="actions"><button data-action="update-outfit">${esc(l.outfits.update)}</button></div>` : "");
+      `<form class="outfit-form" data-form="save-outfit"><input data-outfit-name maxlength="50" aria-label="${esc(l.outfits.namePlaceholder)}" placeholder="${esc(l.outfits.namePlaceholder)}" value="${esc(outfitName)}"><button type="submit" ${off}>${esc(l.outfits.save)}</button></form>` +
+      (target
+        ? `<div class="actions"><button data-action="update-outfit" title="${esc(target.name)}" ${off}>${esc(l.outfits.update)}</button></div>`
+        : "");
   }
   return [content, aside];
 }
@@ -984,7 +1015,9 @@ async function changeProp(id: number, drawable: number, texture: number) {
 async function changeHair(next: Partial<PedHair>) {
   Object.assign(appearance!.hair, next);
   let result = await post("appearance_change_hair", { ...appearance!.hair });
-  const allowed = allowedTexture(appearance!.hair.texture, result);
+  // The texture range belongs to the style (a face code from another server may name a texture this style lacks)
+  const texture = appearance!.hair.texture > result.texture.max ? 0 : appearance!.hair.texture;
+  const allowed = allowedTexture(texture, result);
   if (allowed !== appearance!.hair.texture) {
     appearance!.hair.texture = allowed;
     result = await post("appearance_change_hair", { ...appearance!.hair });
@@ -1002,8 +1035,10 @@ async function replaceAll(update: AppearanceUpdate, modelChanged: boolean) {
   settings = update.appearanceSettings;
   appearance = update.appearanceData;
   tattoo = undefined;
+  // Lua applied the pieces with every clothes toggle on again
+  clothes = { ...NO_CLOTHES_OFF };
   if (modelChanged) {
-    wornOutfit = "";
+    wornOutfit = updateTarget = "";
     await loadOutfits();
   }
   revalidate();
@@ -1033,14 +1068,16 @@ function choose(key: string) {
     return;
   }
 
-  const queueKey = `${tab}:${target}:${kind}${kind === "blend" ? `:${parent}` : ""}`;
+  // The parent being edited when the card was chosen, not when the queued change runs
+  const blendParent = parent as keyof PedAppearance["headBlend"];
+  const queueKey = `${tab}:${target}:${kind}${kind === "blend" ? `:${blendParent}` : ""}`;
   commit(queueKey, async () => {
     switch (kind) {
       case "model":
         if (config!.ped) await replaceAll(await post("appearance_change_model", raw), true);
         break;
       case "blend":
-        appearance!.headBlend[parent as keyof PedAppearance["headBlend"]] = id;
+        appearance!.headBlend[blendParent] = id;
         await post("appearance_change_head_blend", appearance!.headBlend);
         break;
       case "eye":
@@ -1103,6 +1140,7 @@ function choose(key: string) {
         }
         await replaceAll(result, false);
         wornOutfit = raw;
+        if (raw.startsWith("player:")) updateTarget = raw;
         break;
       }
     }
@@ -1179,6 +1217,7 @@ async function loadOutfits() {
 }
 
 function saveOutfit(request: { name: string } | { id: string }) {
+  if (clothesOff()) return;
   const l = L();
   commit("save-outfit", async () => {
     // Lua reads the clothes the ped wears now: earlier changes must have landed
@@ -1222,9 +1261,11 @@ function clearTattoos() {
 
 function importFace(text: string) {
   const l = L();
+  faceCode.text = text;
   const result = parseFaceCode(text, settings!);
   if (!result.ok) {
-    notice = l.faceCode.errors[result.error];
+    const message = l.faceCode.errors[result.error];
+    notice = result.field ? `${message} (${result.field})` : message;
     render();
     return;
   }
@@ -1343,11 +1384,6 @@ function action(name: string) {
     case "camera": {
       const key = arg as CameraKey;
       setCamera(key === camera && key !== "default" ? "default" : key);
-      if (key === "default") {
-        camera = "default";
-        rotation = undefined;
-        send(post("appearance_set_camera", "default"));
-      }
       return render();
     }
     case "rotate":
@@ -1376,7 +1412,7 @@ function action(name: string) {
     case "random-outfit":
       return randomOutfit();
     case "update-outfit":
-      return saveOutfit({ id: wornOutfit });
+      return saveOutfit({ id: updateTarget });
     case "tattoo-apply":
       return applyTattoo(false);
     case "tattoo-delete":
@@ -1422,6 +1458,9 @@ function bind() {
 
   const name = root.querySelector<HTMLInputElement>("[data-outfit-name]");
   if (name) name.oninput = () => (outfitName = name.value);
+  // Kept across renders (an import error re-renders the dialog)
+  const code = root.querySelector<HTMLTextAreaElement>("[data-face-code]:not([readonly])");
+  if (code) code.oninput = () => (faceCode.text = code.value);
   const form = root.querySelector<HTMLFormElement>("[data-form=save-outfit]");
   if (form)
     form.onsubmit = (event) => {
@@ -1465,7 +1504,11 @@ root.addEventListener(
   "error",
   (event) => {
     const target = event.target;
-    if (target instanceof HTMLImageElement) target.remove();
+    if (target instanceof HTMLImageElement) {
+      const src = target.getAttribute("src");
+      if (src) failedImages.add(src);
+      target.remove();
+    }
   },
   true,
 );
@@ -1498,9 +1541,9 @@ async function open(payload: DisplayPayload) {
   rotation = undefined;
   light = payload.camera?.light ?? true;
   pose = payload.camera?.pose ?? "none";
-  clothes = { head: false, body: false, bottom: false };
+  clothes = { ...NO_CLOTHES_OFF };
   ownedOnly = false;
-  wornOutfit = outfitName = "";
+  wornOutfit = updateTarget = outfitName = "";
   outfits = undefined;
   starterOutfits = [];
   // Never hold NUI focus invisibly: the bundled English stands in until the server's locales arrive
@@ -1554,6 +1597,11 @@ window.addEventListener("message", (event: MessageEvent) => {
 window.addEventListener("keydown", (event) => {
   if (!visible || busy || !config) return;
   const key = event.key.toLowerCase();
+  // A held Enter would open the save dialog and then press its focused Accept button
+  if (key === "enter" && event.repeat) {
+    event.preventDefault();
+    return;
+  }
 
   if (modal) {
     if (key === "escape") {

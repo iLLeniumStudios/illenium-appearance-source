@@ -150,7 +150,7 @@ const defaultHandlers = (
       clone(appearanceSettings.props.find((p) => p.prop_id === prop.prop_id)!),
     appearance_change_hair: () => clone(appearanceSettings.hair),
     appearance_apply_tattoo: () => true,
-    ...editorOutfitHandlers(appearanceSettings, mockData.appearance_get_data),
+    ...editorOutfitHandlers(currentSettings, mockData.appearance_get_data),
   };
 };
 

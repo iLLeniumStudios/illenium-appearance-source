@@ -3,6 +3,7 @@
     clothingPieceStatus,
     clothingSlotPrice,
     clothingSlotRule,
+    isFreeClothingPiece,
     ownedClothingDrawables,
     thumbnailUrl,
     type ClothesKey,
@@ -42,11 +43,24 @@
       : { worn: data.props.find(p => p.prop_id === category.slot), settings: store.propSettings(category.slot) };
   }
 
+  /** The slot's piece when the menu opened (same model): it is worn, so neither charged nor hidden by "owned only" */
+  function startOf(category: Category) {
+    const base = store.cartBase;
+    if (!base || base.model !== data.model) return undefined;
+    return category.kind === 'component'
+      ? base.components.find(c => c.component_id === category.slot)
+      : base.props.find(p => p.prop_id === category.slot);
+  }
+
   function drawablesOf(category: Category): number[] {
     const drawables = categoryDrawables(category, settings);
-    if (!ownedOnly || !clothingItems) return drawables;
-    const owned = ownedClothingDrawables(clothingItems, category.kind, category.slot);
-    return drawables.filter(drawable => owned.includes(drawable));
+    // Free-for-all slots (e.g. arms) have nothing to own
+    if (!ownedOnly || !clothingItems || clothingItems.mode === 'free' || clothingSlotRule(clothingItems, category.kind, category.slot)?.all)
+      return drawables;
+    const owned = new Set(ownedClothingDrawables(clothingItems, category.kind, category.slot));
+    const start = startOf(category);
+    if (start) owned.add(start.drawable);
+    return drawables.filter(drawable => owned.has(drawable));
   }
 
   const items = $derived.by(() => {
@@ -97,7 +111,11 @@
   }
 
   function status(category: Category, drawable: number, texture: number): ClothingPieceStatus | undefined {
-    return clothingItems ? clothingPieceStatus(clothingItems, { kind: category.kind, id: category.slot, drawable, texture }) : undefined;
+    if (!clothingItems) return undefined;
+    const piece = { kind: category.kind, id: category.slot, drawable, texture };
+    const start = startOf(category);
+    const unchanged = !!start && start.drawable === drawable && (drawable < 0 || start.texture === texture);
+    return unchanged && !isFreeClothingPiece(clothingItems, piece) ? 'worn' : clothingPieceStatus(clothingItems, piece);
   }
 
   const takeOffTo = $derived.by(() => {

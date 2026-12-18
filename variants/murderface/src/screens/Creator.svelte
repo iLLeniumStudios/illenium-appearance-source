@@ -139,7 +139,7 @@
         <h3 class="section-title">{t.ped.title}</h3>
         {#if freemodeModels.length > 0}
           <div class="model-buttons">
-            {#each freemodeModels as model (model)}
+            {#each freemodeModels as model, index (index)}
               <button type="button" class="model-btn" class:active={data.model === model} onclick={() => store.changeModel(model)}>
                 <span class="model-icon">{model === 'mp_f_freemode_01' ? '♀' : '♂'}</span>
                 <span>{model}</span>
@@ -154,7 +154,7 @@
             <input class="search-input" type="text" placeholder={t.editor.search} bind:value={pedSearch} />
           </div>
           <div class="ped-grid">
-            {#each otherModels as model (model)}
+            {#each otherModels as model, index (index)}
               <button type="button" class="ped-card" class:active={data.model === model} title={model} onclick={() => store.changeModel(model)}>
                 <span class="ped-name">{model}</span>
               </button>

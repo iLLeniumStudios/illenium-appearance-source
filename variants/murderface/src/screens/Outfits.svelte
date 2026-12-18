@@ -20,6 +20,8 @@
   let message = $state<{ text: string; error: boolean }>();
   let confirmOverwrite = $state<string>();
   let busy = $state(false);
+  // Lua saves what the ped wears: not while a clothes toggle has pieces off
+  const stripped = $derived(store.stripped.head || store.stripped.body || store.stripped.bottom);
 
   // Outfits belong to the ped model: fetch again whenever it changes
   $effect(() => {
@@ -59,7 +61,7 @@
   }
 
   async function saveNew() {
-    if (busy) return;
+    if (busy || stripped) return;
     busy = true;
     try {
       const response = await post('appearance_save_outfit', { name: name.trim() });
@@ -76,7 +78,7 @@
       return;
     }
     confirmOverwrite = undefined;
-    if (busy) return;
+    if (busy || stripped) return;
     busy = true;
     try {
       report(await post('appearance_save_outfit', { id: outfit.id }), t.outfits.updated);
@@ -96,7 +98,7 @@
       }}
     >
       <input class="search-input plain" type="text" maxlength="50" placeholder={t.outfits.namePlaceholder} bind:value={name} />
-      <button type="submit" class="outfit-action-btn" disabled={busy || name.trim() === ''}>+ {t.outfits.save}</button>
+      <button type="submit" class="outfit-action-btn" disabled={busy || stripped || name.trim() === ''}>+ {t.outfits.save}</button>
     </form>
     {#if list}
       <div class="outfit-count">
@@ -146,6 +148,7 @@
                 class="o-btn share"
                 class:confirming={confirmOverwrite === outfit.id}
                 title={t.outfits.update}
+                disabled={stripped}
                 onclick={() => overwrite(outfit)}
               >
                 {confirmOverwrite === outfit.id ? t.editor.confirm : '⟳'}

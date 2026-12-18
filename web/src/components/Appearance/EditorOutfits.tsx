@@ -90,7 +90,7 @@ const EditorOutfits = ({ model, clothesOff, onAppearanceUpdate }: EditorOutfitsP
   };
 
   return (
-    <Section title={locales.outfits.title} deps={[list, status, clothesOff]}>
+    <Section title={locales.outfits.title}>
       <Item title={locales.outfits.count.replace('%d', String(list.saved)).replace('%d', String(list.max))}>
         {list.outfits.length === 0 && <Hint>{locales.outfits.empty}</Hint>}
         {list.outfits.map(outfit => (

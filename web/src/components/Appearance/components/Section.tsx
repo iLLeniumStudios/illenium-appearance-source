@@ -5,7 +5,6 @@ import { useSpring, animated } from '@react-spring/web';
 
 interface SectionProps {
   title: string;
-  deps?: any[];
   children?: ReactNode;
 }
 
@@ -76,7 +75,7 @@ const Items = styled.div`
   overflow: hidden;
 `;
 
-const Section: React.FC<SectionProps> = ({ children, title, deps = [] }) => {
+const Section: React.FC<SectionProps> = ({ children, title }) => {
   const [active, setActive] = useState(false);
 
   const [height, setHeight] = useState(0);
@@ -87,17 +86,16 @@ const Section: React.FC<SectionProps> = ({ children, title, deps = [] }) => {
     opacity: active ? 1 : 0,
   });
 
+  // Follow the content's height, including changes made inside children (e.g. an opened thumbnail grid)
   useEffect(() => {
-    if (ref.current) {
-      setHeight(ref.current.offsetHeight);
-    }
-  }, [ref, setHeight]);
+    const element = ref.current;
+    if (!element) return;
 
-  useEffect(() => {
-    if (ref.current) {
-      setHeight(ref.current.offsetHeight);
-    }
-  }, [ref, setHeight, deps]);
+    setHeight(element.offsetHeight);
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <Container>

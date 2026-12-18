@@ -5,6 +5,8 @@ const { spawnSync } = require("child_process");
 const path = require("path");
 const { DIST, LOADER, loadVariants } = require("./variants");
 
+const ATTRIBUTION_FILES = ["LICENSE", "NOTICE"];
+
 // Variant commands call `bun`; make sure the running one is found even when it is not on PATH
 const env = { ...process.env };
 const pathKey = Object.keys(env).find(key => key.toUpperCase() === "PATH") ?? "PATH";
@@ -45,6 +47,12 @@ for (const variant of selected) {
 
   if (!existsSync(path.join(variant.distDir, "index.html"))) {
     throw new Error(`Variant "${variant.name}" built no index.html into ${variant.distDir}`);
+  }
+
+  // Ported variants carry their upstream licence and attribution: ship them with the bundle
+  for (const file of ATTRIBUTION_FILES) {
+    const source = path.join(variant.dir, file);
+    if (existsSync(source)) cpSync(source, path.join(variant.distDir, file));
   }
 }
 
