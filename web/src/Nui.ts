@@ -93,6 +93,10 @@ export const EventListener = () => {
   });
 
   window.addEventListener('keydown', e => {
+    // Typing an a/d into a field (e.g. searching the ped list) must not spin the ped
+    // Number inputs take no letters and keep focus after their arrows are clicked, so they still allow rotating
+    if ((e.target instanceof HTMLInputElement && e.target.type !== 'number') || e.target instanceof HTMLTextAreaElement) return;
+
     if (e.key === 'd') {
       Nui.post('rotate_right');
     } else if (e.key === 'a') {

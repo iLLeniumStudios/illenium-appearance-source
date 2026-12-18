@@ -56,6 +56,9 @@ export interface PedHeadOverlays {
 }
 
 export interface PedHair {
+  collection?: string;
+  localIndex?: number;
+  collectionDrawable?: number;
   style: number;
   color: number;
   highlight: number;
@@ -66,12 +69,18 @@ export interface PedComponent {
   component_id: number;
   drawable: number;
   texture: number;
+  collection?: string;
+  localIndex?: number;
+  collectionDrawable?: number;
 }
 
 export interface PedProp {
   prop_id: number;
   drawable: number;
   texture: number;
+  collection?: string;
+  localIndex?: number;
+  collectionDrawable?: number;
 }
 
 export interface PedAppearance {
@@ -103,6 +112,24 @@ export interface ComponentSettings {
     max: number;
   };
   blacklist: BlacklistSettings;
+}
+
+// Other components the game changed along with this one (e.g. arms matching a new jacket)
+export interface LinkedComponent {
+  component: PedComponent;
+  settings: ComponentSettings;
+}
+
+export interface ChangeComponentResult extends ComponentSettings {
+  linkedComponents?: LinkedComponent[];
+}
+
+export interface ClothingGroupSettings {
+  id: number;
+  label: string;
+  component_id?: number;
+  prop_id?: number;
+  drawables: number[];
 }
 
 interface BlacklistSettings {
@@ -223,6 +250,7 @@ export interface AppearanceSettings {
   hair: HairSettings;
   eyeColor: EyeColorSettings;
   tattoos: TattoosSettings;
+  clothingGroups?: ClothingGroupSettings[];
 }
 
 export interface CustomizationConfig {

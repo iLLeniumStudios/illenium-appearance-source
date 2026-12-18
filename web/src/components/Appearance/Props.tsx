@@ -5,7 +5,16 @@ import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import Input from './components/Input';
 
-import { PropSettings, PedProp, PropConfig } from './interfaces';
+import { ClothingGroupSettings, PropSettings, PedProp, PropConfig } from './interfaces';
+
+// Section toggle each prop belongs to; clothing groups follow it
+const PROP_CONFIG_KEYS: Record<number, keyof PropConfig> = {
+  0: 'hats',
+  1: 'glasses',
+  2: 'ear',
+  6: 'watches',
+  7: 'bracelets',
+};
 
 interface PropsProps {
   settings: PropSettings[];
@@ -14,13 +23,22 @@ interface PropsProps {
   handlePropDrawableChange: (prop_id: number, drawable: number) => void;
   handlePropTextureChange: (prop_id: number, texture: number) => void;
   propConfig: PropConfig;
+  groups?: ClothingGroupSettings[];
 }
 
 interface DataById<T> {
   [key: number]: T;
 }
 
-const Props = ({ settings, data, storedData, handlePropDrawableChange, handlePropTextureChange, propConfig }: PropsProps) => {
+const Props = ({
+  settings,
+  data,
+  storedData,
+  handlePropDrawableChange,
+  handlePropTextureChange,
+  propConfig,
+  groups = [],
+}: PropsProps) => {
   const { locales } = useNuiState();
 
   const settingsById = settings.reduce((object, { prop_id, drawable, texture, blacklist }) => {
@@ -39,7 +57,10 @@ const Props = ({ settings, data, storedData, handlePropDrawableChange, handlePro
     return null;
   }
 
+  const propGroups = groups.filter(({ prop_id }) => prop_id !== undefined && propConfig[PROP_CONFIG_KEYS[prop_id]]);
+
   return (
+    <>
     <Section title={locales.props.title}>
       {propConfig.hats && <Item title={locales.props.hats}>
         <FlexWrapper>
@@ -152,6 +173,36 @@ const Props = ({ settings, data, storedData, handlePropDrawableChange, handlePro
         </FlexWrapper>
       </Item>}
     </Section>
+    {propGroups.map(({ id, label, prop_id, drawables }) => {
+      const propId = prop_id as number;
+      return (
+        <Section key={id} title={label}>
+          <Item>
+            <FlexWrapper>
+              {/* Steps through the group's drawables by position (1-based; 0 = current drawable is not in the group) */}
+              <Input
+                title={locales.props.drawable}
+                min={1}
+                max={drawables.length}
+                defaultValue={drawables.indexOf(propsById[propId].drawable) + 1}
+                clientValue={drawables.indexOf(storedPropsById[propId].drawable) + 1}
+                onChange={value => handlePropDrawableChange(propId, drawables[value - 1])}
+              />
+              <Input
+                title={locales.props.texture}
+                min={settingsById[propId].texture.min}
+                max={settingsById[propId].texture.max}
+                defaultValue={propsById[propId].texture}
+                clientValue={storedPropsById[propId].texture}
+                blacklisted={settingsById[propId].blacklist.textures}
+                onChange={value => handlePropTextureChange(propId, value)}
+              />
+            </FlexWrapper>
+          </Item>
+        </Section>
+      );
+    })}
+    </>
   );
 };
 

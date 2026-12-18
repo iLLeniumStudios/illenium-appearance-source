@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
@@ -11,6 +11,10 @@ interface InputProps {
   clientValue: number;
   onChange: (value: number) => void;
 }
+
+// Holding an arrow repeats after REPEAT_DELAY, then every REPEAT_INTERVAL once the previous change has been applied
+const REPEAT_DELAY = 400;
+const REPEAT_INTERVAL = 150;
 
 const Container = styled.div`
   min-width: 0;
@@ -163,9 +167,62 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
 
       if (safeValue === undefined) return;
 
-      onChange(safeValue);
+      // Async handlers resolve once the game applied (and streamed) the change
+      return onChange(safeValue);
     },
     [getSafeValue, onChange],
+  );
+
+  // Repeats run outside React's render cycle, so they read the latest value and handler through a ref
+  const stepRef = useRef<(factor: number) => unknown>(() => undefined);
+  useLayoutEffect(() => {
+    stepRef.current = factor => handleChange(defaultValue, factor);
+  });
+
+  const holdSession = useRef(0);
+  const repeatTimer = useRef<number | undefined>(undefined);
+
+  const stopRepeat = useCallback(() => {
+    holdSession.current++;
+    window.clearTimeout(repeatTimer.current);
+    repeatTimer.current = undefined;
+  }, []);
+
+  useEffect(() => stopRepeat, [stopRepeat]);
+
+  // Steps once, then keeps stepping while the same press is held
+  const hold = useCallback(async (factor: number, session: number) => {
+    let delay = REPEAT_DELAY;
+
+    while (holdSession.current === session) {
+      await stepRef.current(factor);
+
+      if (holdSession.current !== session) return;
+
+      // stopRepeat clears the timer, leaving this press's loop suspended for good
+      await new Promise(resolve => {
+        repeatTimer.current = window.setTimeout(resolve, delay);
+      });
+      delay = REPEAT_INTERVAL;
+    }
+  }, []);
+
+  const handlePointerDown = useCallback(
+    (factor: number) => (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) return;
+
+      stopRepeat();
+      hold(factor, holdSession.current).catch(console.error);
+    },
+    [hold, stopRepeat],
+  );
+
+  // Mouse presses are handled on pointer down; keep keyboard activation (Enter / Space) as a single step
+  const handleKeyboardClick = useCallback(
+    (factor: number) => (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) handleChange(defaultValue, factor);
+    },
+    [handleChange, defaultValue],
   );
 
   return (
@@ -175,11 +232,25 @@ const Input: React.FC<InputProps> = ({ title, min = 0, max = 255, blacklisted = 
         <small>{clientValue} / {max}</small>
       </span>
       <div>
-        <button type="button" onClick={() => handleChange(defaultValue, -1)}>
+        <button
+          type="button"
+          onPointerDown={handlePointerDown(-1)}
+          onPointerUp={stopRepeat}
+          onPointerLeave={stopRepeat}
+          onPointerCancel={stopRepeat}
+          onClick={handleKeyboardClick(-1)}
+        >
           <FiChevronLeft strokeWidth={5} />
         </button>
         <input type="number" ref={inputRef} value={defaultValue} onChange={e => handleChange(e.target.value, 0)} />
-        <button type="button" onClick={() => handleChange(defaultValue, 1)}>
+        <button
+          type="button"
+          onPointerDown={handlePointerDown(1)}
+          onPointerUp={stopRepeat}
+          onPointerLeave={stopRepeat}
+          onPointerCancel={stopRepeat}
+          onClick={handleKeyboardClick(1)}
+        >
           <FiChevronRight strokeWidth={5} />
         </button>
       </div>

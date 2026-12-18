@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTransition as useTransitionAnimation, animated } from '@react-spring/web';
+import { FaDice } from 'react-icons/fa';
 import { useNuiState } from '../../hooks/nuiState';
 import Nui from '../../Nui';
 import mock from '../../mock';
@@ -15,6 +16,7 @@ import {
   PedHair,
   PedComponent,
   PedProp,
+  ChangeComponentResult,
   CameraState,
   ClothesState,
   Tattoo,
@@ -38,6 +40,9 @@ import Props from './Props';
 import Options from './Options';
 import Modal from '../Modal';
 import Tattoos from './Tattoos';
+import Button from './components/Button';
+import { randomizeAppearance } from './randomize';
+import useCameraOrbit from './useCameraOrbit';
 
 import { Wrapper, Container } from './styles';
 import Locales from '../../shared/interfaces/locales';
@@ -63,10 +68,38 @@ if (!import.meta.env.PROD) {
   }));
 
   mock('appearance_get_data', () => ({
+    config: {
+      ped: true,
+      headBlend: true,
+      faceFeatures: true,
+      headOverlays: true,
+      components: true,
+      componentConfig: {
+        masks: true,
+        upperBody: true,
+        lowerBody: true,
+        bags: true,
+        shoes: true,
+        scarfAndChains: true,
+        shirts: true,
+        bodyArmor: true,
+        decals: true,
+        jackets: true,
+      },
+      props: true,
+      propConfig: { hats: true, glasses: true, ear: true, watches: true, bracelets: true },
+      tattoos: true,
+      enableExit: true,
+      hasTracker: false,
+      automaticFade: false,
+    },
     appearanceData: { ...APPEARANCE_INITIAL_STATE, model: 'mp_f_freemode_01' },
   }));
 
-  mock('appearance_change_model', () => SETTINGS_INITIAL_STATE);
+  mock('appearance_change_model', (model: string) => ({
+    appearanceSettings: SETTINGS_INITIAL_STATE,
+    appearanceData: { ...APPEARANCE_INITIAL_STATE, model },
+  }));
 
   mock('appearance_change_component', (component: PedComponent) =>
     SETTINGS_INITIAL_STATE.components.find(c => c.component_id === component.component_id),
@@ -93,6 +126,9 @@ const getAllowedTexture = (
 
   return texture;
 };
+
+// Separates the components the game changed along with the requested one (e.g. arms matching a new jacket) from its settings
+const splitLinkedComponents = ({ linkedComponents = [], ...settings }: ChangeComponentResult) => ({ settings, linkedComponents });
 
 const LOCALES_MAX_ATTEMPTS = 4;
 
@@ -359,21 +395,42 @@ const Appearance = () => {
 
       setData(updatedData);
 
-      let updatedComponentSettings = await Nui.post('appearance_change_component', updatedComponent);
+      const changeResult = splitLinkedComponents(await Nui.post('appearance_change_component', updatedComponent));
+
+      let updatedComponentSettings = changeResult.settings;
+
+      const { linkedComponents } = changeResult;
+
+      const linkedIds = linkedComponents.map(({ component: linked }) => linked.component_id);
+
+      const unlinkedComponents = filteredComponents.filter(c => !linkedIds.includes(c.component_id));
+
+      let finalComponent = updatedComponent;
 
       const allowedTexture = getAllowedTexture(updatedComponent.texture, updatedComponentSettings);
 
       if (allowedTexture !== updatedComponent.texture) {
-        const allowedComponent = { ...updatedComponent, texture: allowedTexture };
+        finalComponent = { ...updatedComponent, texture: allowedTexture };
 
-        setData({ ...data, components: [...filteredComponents, allowedComponent] });
-
-        updatedComponentSettings = await Nui.post('appearance_change_component', allowedComponent);
+        updatedComponentSettings = splitLinkedComponents(await Nui.post('appearance_change_component', finalComponent)).settings;
       }
 
-      const filteredComponentsSettings = appearanceSettings.components.filter(c => c.component_id !== component_id);
+      if (finalComponent !== updatedComponent || linkedComponents.length > 0) {
+        setData({
+          ...data,
+          components: [...unlinkedComponents, ...linkedComponents.map(({ component: linked }) => linked), finalComponent],
+        });
+      }
 
-      const updatedComponentsSettings = [...filteredComponentsSettings, updatedComponentSettings];
+      const changedIds = [component_id, ...linkedIds];
+
+      const filteredComponentsSettings = appearanceSettings.components.filter(c => !changedIds.includes(c.component_id));
+
+      const updatedComponentsSettings = [
+        ...filteredComponentsSettings,
+        ...linkedComponents.map(({ settings: linkedSettings }) => linkedSettings),
+        updatedComponentSettings,
+      ];
 
       const updatedSettings = { ...appearanceSettings, components: updatedComponentsSettings };
 
@@ -500,6 +557,36 @@ const Appearance = () => {
 
     return false
   }, [data]);
+
+  const handleRandomize = useCallback(async () => {
+    if (!data || !appearanceSettings) return;
+
+    const randomized = randomizeAppearance(data, appearanceSettings, !!isPedMale);
+    const updatedData = { ...data, ...randomized };
+
+    setData(updatedData);
+
+    Nui.post('appearance_change_head_blend', randomized.headBlend);
+    Nui.post('appearance_change_face_feature', randomized.faceFeatures);
+    Nui.post('appearance_change_head_overlay', randomized.headOverlays);
+    Nui.post('appearance_change_eye_color', randomized.eyeColor);
+
+    let hairSettings = await Nui.post('appearance_change_hair', randomized.hair);
+
+    const allowedTexture = getAllowedTexture(randomized.hair.texture, hairSettings);
+
+    if (allowedTexture !== randomized.hair.texture) {
+      const allowedHair = { ...randomized.hair, texture: allowedTexture };
+
+      setData({ ...updatedData, hair: allowedHair });
+
+      hairSettings = await Nui.post('appearance_change_hair', allowedHair);
+    }
+
+    setAppearanceSettings({ ...appearanceSettings, hair: hairSettings });
+  }, [data, appearanceSettings, isPedMale]);
+
+  const cameraOrbit = useCameraOrbit();
 
   const filterTattoos = (tattooSettings: TattoosSettings) => {
     for(const zone in tattooSettings.items) {
@@ -634,8 +721,15 @@ const Appearance = () => {
         (style, item) =>
           item && (
             <animated.div style={style}>
-              <Wrapper>
+              <Wrapper {...cameraOrbit}>
                 <Container>
+                  {/* Only when the whole head is editable (new characters, ped menu): a random face is a starting point there */}
+                  {isPedFreemodeModel && config.headBlend && config.faceFeatures && config.headOverlays && (
+                    <Button onClick={handleRandomize} width="100%" margin="0 0 10px 0">
+                      <FaDice size={16} />
+                      {locales.randomize}
+                    </Button>
+                  )}
                   {config.ped && (
                     <Ped
                       settings={appearanceSettings.ped}
@@ -702,6 +796,7 @@ const Appearance = () => {
                       componentConfig={config.componentConfig}
                       hasTracker={config.hasTracker}
                       isPedFreemodeModel={isPedFreemodeModel}
+                      groups={appearanceSettings.clothingGroups}
                     />
                   )}
                   {config.props && (
@@ -712,6 +807,7 @@ const Appearance = () => {
                       handlePropDrawableChange={handlePropDrawableChange}
                       handlePropTextureChange={handlePropTextureChange}
                       propConfig={config.propConfig}
+                      groups={appearanceSettings.clothingGroups}
                     />
                   )}
                   {isPedFreemodeModel && config.tattoos && (

@@ -15,6 +15,7 @@ export default interface Locales {
     title: string;
     model: string;
   };
+  randomize: string;
   headBlend: {
     title: string;
     shape: {

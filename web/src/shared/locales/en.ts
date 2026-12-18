@@ -18,6 +18,7 @@ const en: Locales = {
     title: 'Ped',
     model: 'Model',
   },
+  randomize: 'Randomize appearance',
   headBlend: {
     title: 'Inheritance',
     shape: {

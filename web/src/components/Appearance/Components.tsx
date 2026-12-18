@@ -5,7 +5,21 @@ import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import Input from './components/Input';
 
-import { ComponentConfig, ComponentSettings, PedComponent } from './interfaces';
+import { ClothingGroupSettings, ComponentConfig, ComponentSettings, PedComponent } from './interfaces';
+
+// Section toggle each component belongs to; clothing groups follow it
+const COMPONENT_CONFIG_KEYS: Record<number, keyof ComponentConfig> = {
+  1: 'masks',
+  3: 'upperBody',
+  4: 'lowerBody',
+  5: 'bags',
+  6: 'shoes',
+  7: 'scarfAndChains',
+  8: 'shirts',
+  9: 'bodyArmor',
+  10: 'decals',
+  11: 'jackets',
+};
 
 interface ComponentsProps {
   settings: ComponentSettings[];
@@ -16,6 +30,7 @@ interface ComponentsProps {
   componentConfig: ComponentConfig;
   hasTracker: boolean;
   isPedFreemodeModel: boolean | undefined;
+  groups?: ClothingGroupSettings[];
 }
 
 interface DataById<T> {
@@ -30,7 +45,8 @@ const Components = ({
   handleComponentTextureChange,
   componentConfig,
   hasTracker,
-  isPedFreemodeModel
+  isPedFreemodeModel,
+  groups = [],
 }: ComponentsProps) => {
   const { locales } = useNuiState();
 
@@ -50,7 +66,13 @@ const Components = ({
     return null;
   }
 
+  const componentGroups = groups.filter(({ component_id }) => {
+    if (component_id === undefined || !componentConfig[COMPONENT_CONFIG_KEYS[component_id]]) return false;
+    return component_id !== 7 || !hasTracker;
+  });
+
   return (
+    <>
     <Section title={locales.components.title}>
       {!isPedFreemodeModel && <Item title={locales.components.head}>
         <FlexWrapper>
@@ -295,6 +317,36 @@ const Components = ({
         </FlexWrapper>
       </Item>}
     </Section>
+    {componentGroups.map(({ id, label, component_id, drawables }) => {
+      const componentId = component_id as number;
+      return (
+        <Section key={id} title={label}>
+          <Item>
+            <FlexWrapper>
+              {/* Steps through the group's drawables by position (1-based; 0 = current drawable is not in the group) */}
+              <Input
+                title={locales.components.drawable}
+                min={1}
+                max={drawables.length}
+                defaultValue={drawables.indexOf(componentsById[componentId].drawable) + 1}
+                clientValue={drawables.indexOf(storedComponentsById[componentId].drawable) + 1}
+                onChange={value => handleComponentDrawableChange(componentId, drawables[value - 1])}
+              />
+              <Input
+                title={locales.components.texture}
+                min={settingsById[componentId].texture.min}
+                max={settingsById[componentId].texture.max}
+                blacklisted={settingsById[componentId].blacklist.textures}
+                defaultValue={componentsById[componentId].texture}
+                clientValue={storedComponentsById[componentId].texture}
+                onChange={value => handleComponentTextureChange(componentId, value)}
+              />
+            </FlexWrapper>
+          </Item>
+        </Section>
+      );
+    })}
+    </>
   );
 };
 
