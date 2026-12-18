@@ -19,7 +19,11 @@
     "strictNullChecks": true,
     "noEmit": true,
     "sourceMap": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@illenium-appearance/contract": ["../contract/src/index.ts"],
+      "@illenium-appearance/contract/mock": ["../contract/src/mock/index.ts"]
+    }
   },
   "include": [
     "src"

@@ -5,7 +5,7 @@ import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import Input from './components/Input';
 
-import { ClothingGroupSettings, PropSettings, PedProp, PropConfig } from './interfaces';
+import { ClothingGroupSettings, PropSettings, PedProp, PropConfig } from '@illenium-appearance/contract';
 
 // Section toggle each prop belongs to; clothing groups follow it
 const PROP_CONFIG_KEYS: Record<number, keyof PropConfig> = {

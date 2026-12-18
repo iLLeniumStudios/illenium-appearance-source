@@ -1,6 +1,6 @@
 // Ported from Heritage-RP/hrp-illenium-appearance-ui (d04fab0, MIT) by DrHurel.
 import { describe, expect, it } from 'vitest';
-import { Tattoo, TattooList } from './interfaces';
+import { Tattoo, TattooList } from '@illenium-appearance/contract';
 import { previewOf, withFade, withoutTattoo, withoutTattoos, withTattoo } from './tattooList';
 
 const tattoo = (name: string, zone = 'ZONE_TORSO'): Tattoo => ({

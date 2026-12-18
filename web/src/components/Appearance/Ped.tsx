@@ -8,7 +8,7 @@ import Section from './components/Section';
 import Item from './components/Item';
 import SelectInput from './components/SelectInput';
 
-import { PedSettings } from './interfaces';
+import { PedSettings } from '@illenium-appearance/contract';
 
 interface PedProps {
   settings: PedSettings;

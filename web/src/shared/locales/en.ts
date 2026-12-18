@@ -1,4 +1,4 @@
-import Locales from '../interfaces/locales';
+import type { Locales } from '@illenium-appearance/contract';
 
 // English UI strings (mirrors `Locales["en"].UI` in the resource), used when `appearance_get_locales` fails
 const en: Locales = {

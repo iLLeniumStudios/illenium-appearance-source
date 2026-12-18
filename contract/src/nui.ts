@@ -1,0 +1,150 @@
+import type {
+  AppearanceSettings,
+  ChangeComponentResult,
+  CustomizationConfig,
+  HairSettings,
+  PedAppearance,
+  PedComponent,
+  PedFaceFeatures,
+  PedHair,
+  PedHeadBlend,
+  PedHeadOverlays,
+  PedProp,
+  PropSettings,
+  Tattoo,
+  TattooList,
+} from "./appearance";
+import type { Locales } from "./locales";
+import type { ThemeConfiguration } from "./theme";
+
+// The NUI contract every UI variant implements; docs/nui-contract.md describes each entry in prose.
+
+/**
+ * Optional capabilities. The server enables a feature through its config; a variant reports the ones it implements
+ * through `appearance_ui_ready`. Lua only relies on a feature that is both enabled and reported.
+ */
+export type UIFeature =
+  | "orbitCamera"
+  | "randomize"
+  | "clothingGroups"
+  | "autoArms"
+  | "pedsInClothingShops"
+  | "clothingItems"
+  | "outfitsInEditor";
+
+export const UI_FEATURES: readonly UIFeature[] = [
+  "orbitCamera",
+  "randomize",
+  "clothingGroups",
+  "autoArms",
+  "pedsInClothingShops",
+  "clothingItems",
+  "outfitsInEditor",
+];
+
+/** `true`: enabled by the server and reported by the running variant. Missing keys mean disabled. */
+export type UIFeatureFlags = Partial<Record<UIFeature, boolean>>;
+
+export type CameraKey = "default" | "current" | "head" | "body" | "bottom";
+
+export type ClothesKey = "head" | "body" | "bottom";
+
+export interface GetUIResponse {
+  variant: string;
+}
+
+export interface UIReadyRequest {
+  variant: string;
+  version: string;
+  features: UIFeature[];
+}
+
+export interface OrbitCameraDelta {
+  /** degrees around the ped */
+  yaw: number;
+  /** metres to raise the view */
+  height: number;
+  /** wheel steps, positive = further away */
+  zoom: number;
+}
+
+/** Tattoo shop purchase (charged per tattoo) or a hair fade change (plain list, free) */
+export type ApplyTattooRequest =
+  { tattoo: Tattoo; updatedTattoos: TattooList } | TattooList;
+
+export interface AppearanceUpdate {
+  appearanceSettings: AppearanceSettings;
+  appearanceData: PedAppearance;
+}
+
+type Empty = Record<string, never>;
+
+/** Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with. */
+export interface NuiCallbacks {
+  appearance_get_ui: { request: Empty; response: GetUIResponse };
+  appearance_ui_ready: { request: UIReadyRequest; response: 1 };
+  appearance_get_locales: { request: Empty; response: Locales };
+  appearance_get_settings: {
+    request: Empty;
+    response: { appearanceSettings: AppearanceSettings };
+  };
+  appearance_get_data: {
+    request: Empty;
+    response: { config: CustomizationConfig; appearanceData: PedAppearance };
+  };
+  get_theme_configuration: { request: Empty; response: ThemeConfiguration };
+  appearance_set_camera: { request: CameraKey; response: 1 };
+  appearance_turn_around: { request: Empty; response: 1 };
+  appearance_rotate_camera: { request: "left" | "right"; response: 1 };
+  appearance_orbit_camera: { request: OrbitCameraDelta; response: 1 };
+  rotate_left: { request: Empty; response: 1 };
+  rotate_right: { request: Empty; response: 1 };
+  appearance_change_model: { request: string; response: AppearanceUpdate };
+  appearance_change_component: {
+    request: PedComponent;
+    response: ChangeComponentResult;
+  };
+  appearance_change_prop: { request: PedProp; response: PropSettings };
+  appearance_change_head_blend: { request: PedHeadBlend; response: 1 };
+  appearance_change_face_feature: { request: PedFaceFeatures; response: 1 };
+  appearance_change_head_overlay: { request: PedHeadOverlays; response: 1 };
+  appearance_change_hair: { request: PedHair; response: HairSettings };
+  appearance_change_eye_color: { request: number; response: 1 };
+  appearance_apply_tattoo: { request: ApplyTattooRequest; response: boolean };
+  appearance_preview_tattoo: {
+    request: { data: TattooList; tattoo: Tattoo };
+    response: 1;
+  };
+  appearance_delete_tattoo: { request: TattooList; response: 1 };
+  appearance_wear_clothes: {
+    request: { data: PedAppearance; key: ClothesKey };
+    response: 1;
+  };
+  appearance_remove_clothes: { request: ClothesKey; response: 1 };
+  appearance_save: { request: PedAppearance; response: 1 };
+  appearance_exit: { request: Empty; response: 1 };
+}
+
+export type NuiCallbackName = keyof NuiCallbacks;
+export type NuiRequest<K extends NuiCallbackName> = NuiCallbacks[K]["request"];
+export type NuiResponse<K extends NuiCallbackName> =
+  NuiCallbacks[K]["response"];
+
+export interface DisplayPayload {
+  /** Load settings before data instead of in parallel (Config.AsynchronousLoading) */
+  asynchronous: boolean;
+  /** Absent when the resource predates feature negotiation */
+  features?: UIFeatureFlags;
+}
+
+/** Every Lua -> NUI message: `window` receives a MessageEvent whose data is `{ type, payload }`. */
+export interface NuiMessages {
+  appearance_display: DisplayPayload;
+  appearance_hide: Empty;
+}
+
+export type NuiMessageType = keyof NuiMessages;
+
+export type NuiMessage = {
+  [K in NuiMessageType]: { type: K; payload: NuiMessages[K] };
+}[NuiMessageType];

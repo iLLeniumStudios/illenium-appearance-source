@@ -1,4 +1,4 @@
-import { PedAppearance, AppearanceSettings } from './interfaces';
+import { PedAppearance, AppearanceSettings } from '@illenium-appearance/contract';
 
 export const APPEARANCE_INITIAL_STATE: PedAppearance = {
   model: 'mp_m_freemode_01',

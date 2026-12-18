@@ -4,7 +4,7 @@ import Section from './components/Section';
 import Item from './components/Item';
 import RangeInput from './components/RangeInput';
 
-import { PedFaceFeatures, FaceFeaturesSettings } from './interfaces';
+import { PedFaceFeatures, FaceFeaturesSettings } from '@illenium-appearance/contract';
 
 interface FaceFeaturesProps {
   settings: FaceFeaturesSettings;

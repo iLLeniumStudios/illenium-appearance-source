@@ -4,7 +4,7 @@ import Item from './components/Item';
 import { FlexWrapper } from './styles';
 import SelectTattoo from './components/SelectTattoo';
 
-import { TattoosSettings, TattooList, Tattoo } from './interfaces';
+import { TattoosSettings, TattooList, Tattoo } from '@illenium-appearance/contract';
 import Button from './components/Button';
 
 interface TattoosProps {

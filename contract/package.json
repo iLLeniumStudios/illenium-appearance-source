@@ -1,0 +1,12 @@
+{
+  "name": "@illenium-appearance/contract",
+  "version": "1.0.0",
+  "description": "NUI contract shared by every illenium-appearance UI variant: types, a mock NUI and its captured data",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts"
+  }
+}

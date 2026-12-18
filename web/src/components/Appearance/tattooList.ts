@@ -1,5 +1,5 @@
 // Ported from Heritage-RP/hrp-illenium-appearance-ui (d04fab0, MIT) by DrHurel.
-import { Tattoo, TattooList } from './interfaces';
+import { Tattoo, TattooList } from '@illenium-appearance/contract';
 
 // Tattoo lists of the menu (PRODUCTION-SERVER#12). Pure: they never change the list or the tattoo they get, so the
 // menu's state, the list it sends to the game and the shop's tattoo list stay separate objects.

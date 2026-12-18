@@ -2,3 +2,4 @@ node_modules/
 
 web/node_modules/
 web/dist/
+smoke-output/

@@ -5,8 +5,12 @@
   "author": "snakewiz",
   "license": "MIT",
   "scripts": {
-    "build": "cd web && bun install && bun run build",
-    "format": "cd web && bun install && bun run format",
-    "release": "bun run build && bun release.js"
+    "build": "bun scripts/build.js",
+    "release": "bun run build && bun release.js",
+    "serve": "bun scripts/serve.js",
+    "smoke": "bun scripts/smoke.js",
+    "test": "cd web && bun install && bun run test",
+    "lint": "cd web && bun install && bun run lint",
+    "format": "cd web && bun install && bun run format"
   }
 }

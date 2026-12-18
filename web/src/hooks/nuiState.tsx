@@ -1,9 +1,11 @@
 import React, { createContext, useState, useCallback, useContext, ReactNode } from 'react';
-import Locales from '../shared/interfaces/locales';
+import type { Locales, UIFeatureFlags } from '@illenium-appearance/contract';
 
 interface Display {
   appearance: boolean;
   asynchronous: boolean;
+  // Absent when the resource predates feature negotiation
+  features?: UIFeatureFlags;
 }
 
 interface NuiState {

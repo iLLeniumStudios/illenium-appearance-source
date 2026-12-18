@@ -5,11 +5,11 @@ import Appearance from './components/Appearance';
 import { DefaultTheme, ThemeProvider } from 'styled-components';
 import Nui from './Nui';
 import { useCallback, useEffect, useState } from 'react';
+import type { ThemeConfiguration, UIFeature, UIReadyRequest } from '@illenium-appearance/contract';
+import { version } from '../package.json';
 
-interface ThemeConfiguration {
-  currentTheme: string;
-  themes: DefaultTheme[];
-}
+// Optional features this variant implements (see docs/nui-contract.md)
+const SUPPORTED_FEATURES: UIFeature[] = ['orbitCamera', 'randomize', 'clothingGroups', 'autoArms', 'pedsInClothingShops'];
 
 const defaultTheme: DefaultTheme = {
   id: 'default',
@@ -37,6 +37,12 @@ const App: React.FC = () => {
   useEffect(() => {
     loadTheme().catch(console.error);
   }, [loadTheme]);
+
+  // Runs after the children's effects, so the message handlers are registered before Lua learns the UI is ready
+  useEffect(() => {
+    const ready: UIReadyRequest = { variant: 'default', version, features: SUPPORTED_FEATURES };
+    Nui.post('appearance_ui_ready', ready).catch(console.error);
+  }, []);
 
   return (
     <NuiStateProvider>

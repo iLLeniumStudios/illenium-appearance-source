@@ -1,0 +1,12 @@
+{
+  "variants": [
+    {
+      "name": "default",
+      "description": "Reference UI (React), the contract's reference implementation",
+      "path": "web",
+      "install": "bun install",
+      "build": "bun run build",
+      "output": "web/dist/default"
+    }
+  ]
+}

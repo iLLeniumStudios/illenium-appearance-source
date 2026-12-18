@@ -6,7 +6,7 @@ import {
   PedHeadBlend,
   PedHeadOverlays,
   PedHeadOverlayValue,
-} from './interfaces';
+} from '@illenium-appearance/contract';
 
 type RandomizedAppearance = Pick<PedAppearance, 'headBlend' | 'faceFeatures' | 'headOverlays' | 'hair' | 'eyeColor'>;
 

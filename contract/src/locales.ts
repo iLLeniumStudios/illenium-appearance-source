@@ -1,4 +1,4 @@
-export default interface Locales {
+export interface Locales {
   modal: {
     save: {
       title: string;

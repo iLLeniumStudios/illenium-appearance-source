@@ -3,9 +3,9 @@ import styled, { useTheme } from 'styled-components';
 import Select, { CSSObjectWithLabel } from 'react-select';
 import { useNuiState } from '../../../hooks/nuiState';
 import Button from './Button';
-import { Tattoo } from '../interfaces';
+import { Tattoo } from '@illenium-appearance/contract';
 import RangeInput from './RangeInput';
-import { TattoosSettings } from '../interfaces';
+import { TattoosSettings } from '@illenium-appearance/contract';
 
 interface SelectTattooProps {
   items: Tattoo[];

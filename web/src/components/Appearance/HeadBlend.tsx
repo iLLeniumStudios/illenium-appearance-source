@@ -5,7 +5,7 @@ import Item from './components/Item';
 import Input from './components/Input';
 import RangeInput from './components/RangeInput';
 
-import { PedHeadBlend, HeadBlendSettings } from './interfaces';
+import { PedHeadBlend, HeadBlendSettings } from '@illenium-appearance/contract';
 
 interface HeadBlendProps {
   settings: HeadBlendSettings;

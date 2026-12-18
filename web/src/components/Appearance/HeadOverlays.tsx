@@ -14,7 +14,7 @@ import {
   PedHeadOverlays,
   PedHeadOverlayValue,
   Tattoo
-} from './interfaces';
+} from '@illenium-appearance/contract';
 
 interface HeadOverlaysProps {
   settings: {

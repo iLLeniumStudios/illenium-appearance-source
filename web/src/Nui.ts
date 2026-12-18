@@ -1,10 +1,8 @@
-import { mocks } from './mock';
+import { nuiCallbackUrl } from '@illenium-appearance/contract';
 
 interface Events {
   [key: string]: any;
 }
-
-declare function GetParentResourceName(): string;
 
 const events: Events = {};
 
@@ -43,16 +41,8 @@ async function fetchWithRetries(resource: string, options: any = {}, retries: nu
 }
 
 async function post(event: string, data = {}): Promise<any> {
-  if (!import.meta.env.PROD) {
-    if (!mocks[event]) return;
-
-    return mocks[event](data);
-  }
-
-  const url = `https://${GetParentResourceName()}/${event}`;
-
   const response = await fetchWithRetries(
-    url,
+    nuiCallbackUrl(event),
     {
       method: 'post',
       headers: {

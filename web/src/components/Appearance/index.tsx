@@ -3,9 +3,11 @@ import { useTransition as useTransitionAnimation, animated } from '@react-spring
 import { FaDice } from 'react-icons/fa';
 import { useNuiState } from '../../hooks/nuiState';
 import Nui from '../../Nui';
-import mock from '../../mock';
 
 import {
+  type DisplayPayload,
+  type Locales,
+  isFeatureEnabled,
   CustomizationConfig,
   PedAppearance,
   AppearanceSettings,
@@ -14,15 +16,12 @@ import {
   PedHeadOverlays,
   PedHeadOverlayValue,
   PedHair,
-  PedComponent,
-  PedProp,
   ChangeComponentResult,
-  CameraState,
-  ClothesState,
   Tattoo,
   TattooList,
   TattoosSettings,
-} from './interfaces';
+} from '@illenium-appearance/contract';
+import { CameraState, ClothesState } from './interfaces';
 
 import {
   APPEARANCE_INITIAL_STATE,
@@ -47,70 +46,7 @@ import { randomizeAppearance } from './randomize';
 import useCameraOrbit from './useCameraOrbit';
 
 import { Wrapper, Container } from './styles';
-import Locales from '../../shared/interfaces/locales';
 import FALLBACK_LOCALES from '../../shared/locales/en';
-
-if (!import.meta.env.PROD) {
-  mock('appearance_get_settings', () => ({
-    appearanceSettings: {
-      ...SETTINGS_INITIAL_STATE,
-      eyeColor: { min: 0, max: 24 },
-      hair: {
-        ...SETTINGS_INITIAL_STATE.hair,
-        color: {
-          items: [
-            [255, 0, 0],
-            [0, 255, 0],
-            [0, 0, 255],
-            [0, 0, 255],
-          ],
-        },
-      },
-    },
-  }));
-
-  mock('appearance_get_data', () => ({
-    config: {
-      ped: true,
-      headBlend: true,
-      faceFeatures: true,
-      headOverlays: true,
-      components: true,
-      componentConfig: {
-        masks: true,
-        upperBody: true,
-        lowerBody: true,
-        bags: true,
-        shoes: true,
-        scarfAndChains: true,
-        shirts: true,
-        bodyArmor: true,
-        decals: true,
-        jackets: true,
-      },
-      props: true,
-      propConfig: { hats: true, glasses: true, ear: true, watches: true, bracelets: true },
-      tattoos: true,
-      enableExit: true,
-      hasTracker: false,
-      automaticFade: false,
-    },
-    appearanceData: { ...APPEARANCE_INITIAL_STATE, model: 'mp_f_freemode_01' },
-  }));
-
-  mock('appearance_change_model', (model: string) => ({
-    appearanceSettings: SETTINGS_INITIAL_STATE,
-    appearanceData: { ...APPEARANCE_INITIAL_STATE, model },
-  }));
-
-  mock('appearance_change_component', (component: PedComponent) =>
-    SETTINGS_INITIAL_STATE.components.find(c => c.component_id === component.component_id),
-  );
-
-  mock('appearance_change_prop', (prop: PedProp) => SETTINGS_INITIAL_STATE.props.find(p => p.prop_id === prop.prop_id));
-
-  mock('appearance_change_hair', () => SETTINGS_INITIAL_STATE.hair);
-}
 
 // Texture blacklists depend on the drawable, so a texture forced on drawable change can be blacklisted
 const getAllowedTexture = (
@@ -644,12 +580,12 @@ const Appearance = () => {
       });
     }
 
-    Nui.onEvent('appearance_display', (data : any) => {
+    Nui.onEvent('appearance_display', (data: DisplayPayload) => {
       // Never leave an invisible menu holding NUI focus while locales are still missing
       if (!localesLoaded) {
         setLocales(FALLBACK_LOCALES);
       }
-      setDisplay({ appearance: true, asynchronous: data.asynchronous });
+      setDisplay({ appearance: true, asynchronous: data.asynchronous, features: data.features });
     });
 
     Nui.onEvent('appearance_hide', () => {
@@ -694,16 +630,18 @@ const Appearance = () => {
     return null;
   }
 
+  const clothingGroups = isFeatureEnabled(display.features, 'clothingGroups') ? appearanceSettings.clothingGroups : undefined;
+
   return (
     <>
       {wrapperTransition(
         (style, item) =>
           item && (
             <animated.div style={style}>
-              <Wrapper {...cameraOrbit}>
+              <Wrapper {...(isFeatureEnabled(display.features, 'orbitCamera') ? cameraOrbit : {})}>
                 <Container>
                   {/* Only when the whole head is editable (new characters, ped menu): a random face is a starting point there */}
-                  {isPedFreemodeModel && config.headBlend && config.faceFeatures && config.headOverlays && (
+                  {isFeatureEnabled(display.features, 'randomize') && isPedFreemodeModel && config.headBlend && config.faceFeatures && config.headOverlays && (
                     <Button onClick={handleRandomize} width="100%" margin="0 0 10px 0">
                       <FaDice size={16} />
                       {locales.randomize}
@@ -775,7 +713,7 @@ const Appearance = () => {
                       componentConfig={config.componentConfig}
                       hasTracker={config.hasTracker}
                       isPedFreemodeModel={isPedFreemodeModel}
-                      groups={appearanceSettings.clothingGroups}
+                      groups={clothingGroups}
                     />
                   )}
                   {config.props && (
@@ -786,7 +724,7 @@ const Appearance = () => {
                       handlePropDrawableChange={handlePropDrawableChange}
                       handlePropTextureChange={handlePropTextureChange}
                       propConfig={config.propConfig}
-                      groups={appearanceSettings.clothingGroups}
+                      groups={clothingGroups}
                     />
                   )}
                   {isPedFreemodeModel && config.tattoos && (
