@@ -1,3 +1,206 @@
+/** `%d` / `%s` are filled in order */
+export interface UiStrings {
+  /** Window title per editor (appearance_display.menu) */
+  menus: {
+    creation: string;
+    clothing: string;
+    barber: string;
+    tattoo: string;
+    surgeon: string;
+    pedMenu: string;
+    wardrobe: string;
+    other: string;
+  };
+  shell: {
+    /** Accessible name of the section rail */
+    sections: string;
+    groups: { character: string; clothing: string; outfits: string; tattoos: string };
+    model: string;
+    heritage: string;
+    face: string;
+    hair: string;
+    facialHair: string;
+    skin: string;
+    makeup: string;
+    loading: string;
+    loadFailed: string;
+    retry: string;
+    save: string;
+    leave: string;
+    saveTitle: string;
+    saveBody: string;
+    leaveTitle: string;
+    leaveBody: string;
+    leaveConfirm: string;
+    /** "%d changes" */
+    changes: string;
+    /** "1 change" */
+    oneChange: string;
+    nothingChanged: string;
+    keys: {
+      section: string;
+      search: string;
+      colour: string;
+      favourite: string;
+      save: string;
+      leave: string;
+      turn: string;
+      orbit: string;
+      zoom: string;
+      bag: string;
+    };
+  };
+  dock: {
+    label: string;
+    face: string;
+    upper: string;
+    full: string;
+    legs: string;
+    on: string;
+    off: string;
+    rotate: string;
+  };
+  grid: {
+    search: string;
+    all: string;
+    favourites: string;
+    owned: string;
+    /** "%d items" */
+    count: string;
+    /** "No item matches %s" */
+    noResults: string;
+    clearSearch: string;
+    emptyFavourites: string;
+    wearing: string;
+    tryingOn: string;
+    /** "Colour %d of %d" */
+    colour: string;
+    colours: string;
+    favourite: string;
+    unfavourite: string;
+    none: string;
+    remove: string;
+    /** "Item %d" (number fallback for screen readers) */
+    item: string;
+  };
+  cart: {
+    title: string;
+    /** "%d pieces, paid when you save" */
+    subtitle: string;
+    /** "1 piece, paid when you save" */
+    oneSubtitle: string;
+    empty: string;
+    emptyHint: string;
+    statuses: { free: string; owned: string; buy: string; missing: string; blocked: string };
+    notes: { missing: string; blocked: string };
+    storeFee: string;
+    total: string;
+    account: string;
+    accounts: Record<string, string>;
+    /** "Put back %s" */
+    remove: string;
+    clear: string;
+    /** "Pay %s" */
+    pay: string;
+    unavailable: string;
+    paymentFailed: string;
+    /** "Pay %s?" */
+    confirmTitle: string;
+    /** "%s is charged to %s." */
+    confirmBody: string;
+  };
+  draft: {
+    title: string;
+    /** "Saved %s. Keep editing, or start over from your saved look." */
+    message: string;
+    discard: string;
+    discarded: string;
+    justNow: string;
+    /** "%d min ago" */
+    minutes: string;
+    /** "%d h ago" */
+    hours: string;
+  };
+  heritage: {
+    parents: string;
+    resemblance: string;
+    skinTone: string;
+    third: string;
+    thirdHint: string;
+    previous: string;
+    next: string;
+  };
+  appearance: {
+    style: string;
+    none: string;
+    eyes: string;
+    fadeNone: string;
+  };
+  tattoos: {
+    search: string;
+    /** "%d applied" */
+    appliedCount: string;
+    applied: string;
+    empty: string;
+    emptyApplied: string;
+    emptyAppliedHint: string;
+    removeAllTitle: string;
+    removeAllBody: string;
+  };
+  outfits: {
+    saved: string;
+    work: string;
+    wear: string;
+    saveAs: string;
+    name: string;
+    overwrite: string;
+    overwriteTitle: string;
+    overwriteBody: string;
+    rename: string;
+    renamed: string;
+    delete: string;
+    /** "Delete %s?" */
+    deleteTitle: string;
+    deleteBody: string;
+    deleted: string;
+    code: string;
+    codeBody: string;
+    codeFailed: string;
+    copy: string;
+    copied: string;
+    import: string;
+    importTitle: string;
+    codeLabel: string;
+    imported: string;
+    importFailed: string;
+    handOff: string;
+    /** "Hand %s to" */
+    nearbyTitle: string;
+    nearbyEmpty: string;
+    nearbyHint: string;
+    refresh: string;
+    /** "%s m" */
+    distance: string;
+    /** "Offered to %s" */
+    offered: string;
+    offerFailed: string;
+    takeItem: string;
+    issued: string;
+    locked: string;
+    /** Reasons `appearance_issue_outfit` refused, by error code */
+    issueErrors: Record<string, string>;
+    actions: string;
+    empty: string;
+    emptyHint: string;
+  };
+  model: {
+    search: string;
+    male: string;
+    female: string;
+    noResults: string;
+  };
+}
+
 export interface Locales {
   modal: {
     save: {
@@ -147,7 +350,7 @@ export interface Locales {
     /** Show a tattoo on the ped before applying it */
     preview: string;
   };
-  /** Editor chrome of gallery-style variants (chase): search, camera bar, clothes toggles, footer */
+  /** Editor chrome: search, camera and clothes controls, footer, failures */
   editor: {
     title: string;
     subtitle: string;
@@ -233,6 +436,8 @@ export interface Locales {
     /** "%d piece(s) you don't own will be put back when you save" */
     missingWarning: string;
   };
+  /** Strings of the 2.x UI (NUI API 2); keys a server locale lacks fall back to the UI's bundled English */
+  ui?: UiStrings;
   /** Face code export / import (feature faceImportExport) */
   faceCode: {
     title: string;

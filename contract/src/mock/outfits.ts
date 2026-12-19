@@ -6,6 +6,7 @@ import type {
 } from "../appearance";
 import type { AppearanceUpdate } from "../nui";
 import type { EditorOutfit, EditorOutfitList } from "../outfits";
+import type { MockPed } from "./api2";
 import type { MockHandlers } from "./index";
 
 const MAX_OUTFITS = 10;
@@ -49,10 +50,10 @@ export function editorOutfitHandlers(
   // Like appearance_get_settings: with clothingItems while that feature is active
   currentSettings: () => AppearanceSettings,
   data: { config: CustomizationConfig; appearanceData: PedAppearance },
+  // The mock "ped": what the outfit and random clothes callbacks change
+  ped: MockPed,
 ): MockHandlers {
   const outfits = structuredClone(OUTFITS);
-  // The mock "ped": what the outfit and random clothes callbacks change
-  const appearance = structuredClone(data.appearanceData);
   let nextId = outfits.length + 1;
 
   const list = (): EditorOutfitList => ({
@@ -62,6 +63,7 @@ export function editorOutfitHandlers(
   });
 
   const update = (components: Slot[], props: Slot[]): AppearanceUpdate => {
+    const appearance = ped.current;
     for (const [component_id, drawable, texture] of components) {
       appearance.components = [
         ...appearance.components.filter((c) => c.component_id !== component_id),
@@ -80,12 +82,36 @@ export function editorOutfitHandlers(
     };
   };
 
+  const nameTaken = (name: string, except?: string) =>
+    outfits.some((outfit) => outfit.id !== except && outfit.name.toLowerCase() === name.toLowerCase());
+
   return {
     appearance_get_data: () => ({
       config: { ...structuredClone(data.config), starterOutfits: true },
       appearanceData: structuredClone(data.appearanceData),
     }),
     appearance_get_outfits: list,
+    appearance_rename_outfit: ({ id, name }) => {
+      const outfit = outfits.find((candidate) => candidate.id === id && candidate.source === "player");
+      const trimmed = typeof name === "string" ? name.trim() : "";
+      if (!outfit || trimmed === "" || trimmed.length > MAX_NAME_LENGTH) return { success: false };
+      if (nameTaken(trimmed, id)) return { success: false, error: "exists" };
+      outfit.name = trimmed;
+      return { success: true };
+    },
+    appearance_delete_outfit: ({ id }) => {
+      const index = outfits.findIndex((candidate) => candidate.id === id && candidate.source === "player");
+      if (index === -1) return { success: false };
+      outfits.splice(index, 1);
+      return { success: true };
+    },
+    appearance_import_outfit_code: ({ name, code }) => {
+      const trimmed = typeof name === "string" ? name.trim() : "";
+      if (!/^IA-[A-Z0-9]{4,}$/.test(String(code).trim().toUpperCase()) || trimmed === "" || nameTaken(trimmed) || list().saved >= MAX_OUTFITS)
+        return { success: false };
+      outfits.splice(list().saved, 0, { id: `player:${nextId++}`, name: trimmed, source: "player", components: [], props: [] });
+      return { success: true };
+    },
     appearance_get_starter_outfits: () => ({
       outfits: STARTER_OUTFITS.map(summary),
     }),

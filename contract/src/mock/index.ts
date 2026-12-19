@@ -4,13 +4,16 @@ import type {
   PedAppearance,
   PedComponent,
   PedProp,
+  Tattoo,
 } from "../appearance";
+import type { DraftNotice, EditorMenu } from "../api2";
 import type { Locales } from "../locales";
-import type { ThemeConfiguration } from "../theme";
+import type { IllumeTheme, ThemeConfiguration } from "../theme";
 import type { ThumbnailSettings } from "../thumbnails";
-import type { ClothingItemsSettings } from "../clothingItems";
+import type { ClothingItemsMode, ClothingItemsSettings } from "../clothingItems";
 import {
   UI_FEATURES,
+  type ApplyTattooRequest,
   type DisplayPayload,
   type NuiCallbackName,
   type NuiMessage,
@@ -23,6 +26,9 @@ import {
 import capture from "./data.json";
 import { editorOutfitHandlers } from "./outfits";
 import { mockClothingItems } from "./clothingItems";
+import { api2Handlers, type MockPed } from "./api2";
+import { menuConfig, realisticSettings } from "./realistic";
+import { SCENE_MARKUP } from "./scene";
 
 /** Responses captured from a running server (illenium-appearance on a freemode ped, every section enabled) */
 export const mockData = capture as unknown as {
@@ -57,6 +63,20 @@ export interface MockNuiOptions {
   thumbnails?: ThumbnailSettings | null;
   /** appearanceSettings.clothingItems while feature clothingItems is negotiated (default: a shop visit); null for none */
   clothingItems?: ClothingItemsSettings | null;
+  /** NUI API 2: the editor appearance_display opens (default "creation"); its sections follow the resource's menus */
+  menu?: EditorMenu;
+  /** NUI API 2: appearance_display.draft (feature drafts) */
+  draft?: DraftNotice;
+  /** NUI API 2: accounts of the quote (default cash and bank) */
+  accounts?: string[];
+  /** false: answer like a 6.x resource (no `api`, `menu`, `draft` in appearance_display) */
+  api2?: boolean;
+  /** Settings with in-game shapes (slot sizes, palettes, slider bounds, sample tattoos) instead of the raw capture */
+  realistic?: boolean;
+  /** Illume theme get_theme_configuration answers with (the active theme's `illume` table) */
+  theme?: IllumeTheme;
+  /** A backdrop behind the page for screenshots: the reference's noon snow or night city, with a stand-in ped */
+  scene?: "bright" | "dark";
 }
 
 export interface MockNuiCall {
@@ -89,6 +109,10 @@ declare global {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
+/** appearance_apply_tattoo: a purchase { tattoo, updatedTattoos }, else a plain list (hair fade) */
+const isPurchase = (request: ApplyTattooRequest): request is Extract<ApplyTattooRequest, { tattoo: Tattoo }> =>
+  !Array.isArray(request.tattoo) && typeof request.tattoo === "object" && request.tattoo !== null && "name" in request.tattoo;
+
 // Placeholder clothing images: an inline SVG per component drawable/texture. Prop URLs point nowhere, so props show the
 // fallback (drawable numbers) the UI must render when an image fails to load.
 const PLACEHOLDER_SVG =
@@ -105,14 +129,73 @@ export const MOCK_THUMBNAILS: ThumbnailSettings = {
   perTexture: true,
 };
 
-const defaultHandlers = (
-  variant: string,
-  onReady: (request: UIReadyRequest) => void,
-  thumbnails: ThumbnailSettings | null,
-  clothingItems: () => ClothingItemsSettings | undefined,
-): MockHandlers => {
+/** Mock options from a page's query string (dev server, built pages): mockMenu, mockDraft, mockApi, mockScene, ... */
+export function mockOptionsFromUrl(search: string, read: (key: string) => string | null = (key) => new URLSearchParams(search).get(key)): MockNuiOptions {
+  const options: MockNuiOptions = {};
+  const menu = read("mockMenu");
+  if (menu) options.menu = menu;
+  if (read("mockDraft") === "1") options.draft = { savedAt: Math.floor(Date.now() / 1000) - 7 * 60 };
+  if (read("mockApi") === "6") options.api2 = false;
+  if (read("mockRealistic") === "0") options.realistic = false;
+  const scene = read("mockScene");
+  if (scene === "bright" || scene === "dark") options.scene = scene;
+  const light = read("mockLight");
+  const accent = read("mockAccent");
+  if (light === "day" || light === "night" || accent) {
+    options.theme = { ...(light === "day" || light === "night" ? { light } : {}), ...(accent ? { accent: `#${accent.replace(/^#/, "")}` } : {}) };
+  }
+  const accounts = read("mockAccounts");
+  if (accounts) options.accounts = accounts.split(",").filter(Boolean);
+  const items = read("mockClothingItems");
+  if (items === "off") options.clothingItems = null;
+  else if (items) options.clothingItems = mockClothingItems(items as ClothingItemsMode);
+  return options;
+}
+
+function showScene(scene: "bright" | "dark"): void {
+  const mount = () => {
+    if (document.getElementById("mock-scene")) return;
+    const host = document.createElement("div");
+    host.id = "mock-scene";
+    host.setAttribute("aria-hidden", "true");
+    host.innerHTML =
+      "<style>#mock-scene{position:fixed;inset:0;pointer-events:none}#mock-scene .mock-scene{position:fixed;inset:0;overflow:hidden}" +
+      "#mock-scene .mock-scene i{position:absolute;display:block}#mock-scene .mock-ped{position:fixed;left:50%;transform:translateX(-50%);" +
+      "bottom:58px;height:880px;filter:drop-shadow(0 0 18px rgba(0,0,0,.45))}" +
+      `#mock-scene .mock-scene.${scene === "bright" ? "dark" : "bright"}{display:none}</style>` +
+      SCENE_MARKUP;
+    document.body.prepend(host);
+  };
+  if (document.body) mount();
+  else document.addEventListener("DOMContentLoaded", mount);
+}
+
+interface DefaultHandlerOptions {
+  variant: string;
+  onReady: (request: UIReadyRequest) => void;
+  thumbnails: ThumbnailSettings | null;
+  clothingItems: () => ClothingItemsSettings | undefined;
+  menu: EditorMenu;
+  accounts: string[];
+  realistic: boolean;
+  theme: IllumeTheme | undefined;
+  onDiscardDraft: () => void;
+}
+
+const defaultHandlers = ({
+  variant,
+  onReady,
+  thumbnails,
+  clothingItems,
+  menu,
+  accounts,
+  realistic,
+  theme,
+  onDiscardDraft,
+}: DefaultHandlerOptions): MockHandlers => {
+  const captured = mockData.appearance_get_settings.appearanceSettings;
   const appearanceSettings: AppearanceSettings = {
-    ...mockData.appearance_get_settings.appearanceSettings,
+    ...(realistic ? realisticSettings(captured) : captured),
     ...(thumbnails ? { thumbnails } : {}),
   };
   // Like Lua: clothingItems only while the feature is active
@@ -120,6 +203,21 @@ const defaultHandlers = (
     const items = clothingItems();
     return clone(items ? { ...appearanceSettings, clothingItems: items } : appearanceSettings);
   };
+  const look = clone(mockData.appearance_get_data.appearanceData);
+  // The mock "ped": what the change, outfit and random clothes callbacks change; the quote compares it with `initial`
+  const ped: MockPed = { current: clone(look), initial: clone(look) };
+  const setSlot = (component?: PedComponent, prop?: PedProp) => {
+    if (component)
+      ped.current.components = [...ped.current.components.filter((c) => c.component_id !== component.component_id), component];
+    if (prop) ped.current.props = [...ped.current.props.filter((p) => p.prop_id !== prop.prop_id), prop];
+  };
+
+  const themeConfiguration = clone(mockData.get_theme_configuration);
+  if (theme) {
+    themeConfiguration.themes = themeConfiguration.themes.map((entry) =>
+      entry.id === themeConfiguration.currentTheme ? { ...entry, illume: theme } : entry,
+    );
+  }
 
   return {
     appearance_get_ui: () => ({ variant }),
@@ -127,30 +225,43 @@ const defaultHandlers = (
       onReady(request);
       return 1;
     },
-    get_theme_configuration: () => clone(mockData.get_theme_configuration),
+    get_theme_configuration: () => clone(themeConfiguration),
     appearance_get_locales: () => clone(mockData.appearance_get_locales),
     appearance_get_settings: () => ({
       appearanceSettings: currentSettings(),
     }),
-    appearance_get_data: () => clone(mockData.appearance_get_data),
-    appearance_change_model: (model) => ({
-      appearanceSettings: currentSettings(),
-      appearanceData: {
-        ...clone(mockData.appearance_get_data.appearanceData),
-        model,
-      },
-    }),
-    appearance_change_component: (component: PedComponent) =>
-      clone(
-        appearanceSettings.components.find(
-          (c) => c.component_id === component.component_id,
-        )!,
-      ),
-    appearance_change_prop: (prop: PedProp) =>
-      clone(appearanceSettings.props.find((p) => p.prop_id === prop.prop_id)!),
-    appearance_change_hair: () => clone(appearanceSettings.hair),
-    appearance_apply_tattoo: () => true,
-    ...editorOutfitHandlers(currentSettings, mockData.appearance_get_data),
+    appearance_change_model: (model) => {
+      ped.current = { ...clone(look), model };
+      ped.initial = clone(ped.current);
+      return { appearanceSettings: currentSettings(), appearanceData: clone(ped.current) };
+    },
+    appearance_change_component: ({ component_id, drawable, texture }: PedComponent) => {
+      setSlot({ component_id, drawable, texture });
+      return clone(appearanceSettings.components.find((c) => c.component_id === component_id)!);
+    },
+    appearance_change_prop: ({ prop_id, drawable, texture }: PedProp) => {
+      setSlot(undefined, { prop_id, drawable, texture });
+      return clone(appearanceSettings.props.find((p) => p.prop_id === prop_id)!);
+    },
+    appearance_change_hair: (hair) => {
+      ped.current.hair = hair;
+      return clone(appearanceSettings.hair);
+    },
+    appearance_apply_tattoo: (request) => {
+      ped.current.tattoos = isPurchase(request) ? request.updatedTattoos : request;
+      return true;
+    },
+    appearance_delete_tattoo: (tattoos) => {
+      ped.current.tattoos = tattoos;
+      return 1;
+    },
+    ...editorOutfitHandlers(currentSettings, mockData.appearance_get_data, ped),
+    // After the outfit handlers: each editor opens with its own sections, on the look the visit starts from
+    appearance_get_data: () => {
+      ped.initial = clone(ped.current);
+      return { config: menuConfig(mockData.appearance_get_data.config, menu), appearanceData: clone(ped.current) };
+    },
+    ...api2Handlers({ menu, accounts, ped, settings: currentSettings, onDiscard: onDiscardDraft }),
   };
 };
 
@@ -166,18 +277,27 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
     autoDisplay = false,
     latency = 0,
     thumbnails = MOCK_THUMBNAILS,
-    clothingItems = mockClothingItems(),
+    menu = "creation",
+    clothingItems = mockClothingItems(menu === "wardrobe" ? "wardrobe" : menu === "clothing" ? "shop" : "free"),
+    accounts = ["cash", "bank"],
+    api2 = true,
+    realistic = true,
   } = options;
 
   const calls: MockNuiCall[] = [];
   let uiReady: UIReadyRequest | undefined;
+  let draft = options.draft;
+
+  if (options.scene) showScene(options.scene);
 
   const features = (): UIFeatureFlags => {
     const flags: UIFeatureFlags = {};
     for (const feature of UI_FEATURES) {
       flags[feature] =
         serverFeatures.includes(feature) &&
-        !!uiReady?.features.includes(feature);
+        !!uiReady?.features.includes(feature) &&
+        // Like Lua: more than one account to offer
+        (feature !== "paymentAccounts" || accounts.length > 1);
     }
     return flags;
   };
@@ -190,21 +310,30 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
         asynchronous: false,
         camera: { light: true, pose: "none" },
         features: features(),
+        // light: the game clock at open; the screenshot scenes stand for noon (day) and night
+        ...(api2 ? { api: 2 as const, menu, light: options.scene === "bright" ? ("day" as const) : ("night" as const), ...(draft ? { draft } : {}) } : {}),
         ...payload,
       },
     });
   const hide = () => send({ type: "appearance_hide", payload: {} });
 
   const handlers: MockHandlers = {
-    ...defaultHandlers(
+    ...defaultHandlers({
       variant,
-      (request) => {
+      onReady: (request) => {
         uiReady = request;
         if (autoDisplay) display();
       },
       thumbnails,
-      () => (clothingItems && features().clothingItems ? clothingItems : undefined),
-    ),
+      clothingItems: () => (clothingItems && features().clothingItems ? clothingItems : undefined),
+      menu,
+      accounts,
+      realistic,
+      theme: options.theme,
+      onDiscardDraft: () => {
+        draft = undefined;
+      },
+    }),
     ...options.handlers,
   };
 

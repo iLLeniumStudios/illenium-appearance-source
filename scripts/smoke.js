@@ -119,7 +119,12 @@ async function launchBrowser(executable) {
       cdp.close();
       child.kill();
       await sleep(500);
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch (error) {
+        // Windows: a browser child process may still hold the profile; a leftover temp folder must not fail the run
+        console.warn(`[smoke] could not remove ${profile}: ${error.code ?? error.message}`);
+      }
     },
   };
 }

@@ -1,0 +1,13 @@
+{
+  "name": "@illenium-appearance/illume",
+  "version": "1.0.0",
+  "description": "Illume: the illenium design kit (tokens, stylesheet, fonts, React primitives) as a self-contained theme; synced from the framework by scripts/sync-illume.js",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css"
+  }
+}

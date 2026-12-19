@@ -1,0 +1,166 @@
+import {
+  THUMBNAIL_PAGE_SIZE,
+  thumbnailUrl,
+  type ThumbnailEntry,
+  type ThumbnailPage,
+  type ThumbnailRequest,
+  type ThumbnailSettings,
+} from '@illenium-appearance/contract';
+import type { SlotRef } from './appearance';
+
+/** Pages (THUMBNAIL_PAGE_SIZE drawables each) covering drawables `from`..`to` (inclusive) */
+export function pagesFor(from: number, to: number, size = THUMBNAIL_PAGE_SIZE): number[] {
+  if (to < from) return [];
+  const pages: number[] = [];
+  for (let page = Math.floor(Math.max(0, from) / size); page <= Math.floor(to / size); page++) pages.push(page);
+  return pages;
+}
+
+export interface ThumbnailSource {
+  /** NUI API 2: a page of a slot's images (feature thumbnailApi) and prices (clothing stores priced per piece) */
+  page?: (request: { kind: SlotRef['kind']; id: number; from: number; to: number }) => Promise<ThumbnailPage>;
+  /** The pages carry images (feature thumbnailApi); else images come from `templates` */
+  pageImages?: boolean;
+  /** NUI API 2: one texture's image */
+  one?: (request: ThumbnailRequest) => Promise<{ url?: string }>;
+  /** 6.x (feature thumbnails): URL templates of this ped */
+  templates?: ThumbnailSettings;
+}
+
+interface SlotImages {
+  /** Drawables of the slot (API); undefined until a page answered */
+  count?: number;
+  pages: Set<number>;
+  entries: Map<number, ThumbnailEntry>;
+  prices: Map<number, number>;
+}
+
+/**
+ * Clothing images for the grids: NUI API 2 pages loaded lazily per visible range, single texture images on demand, or
+ * the 6.x URL templates. A URL that failed to load is remembered so the tile shows its number instead (missing images
+ * are normal). Subscribe to re-render when pages arrive.
+ */
+export class ThumbnailStore {
+  private slots = new Map<string, SlotImages>();
+  private textures = new Map<string, string | null>();
+  private failedUrls = new Set<string>();
+  private listeners = new Set<() => void>();
+  private version = 0;
+
+  /** @param model ped model the images belong to (another model needs another store) */
+  constructor(
+    private readonly source: ThumbnailSource,
+    readonly model: string,
+  ) {}
+
+  get enabled(): boolean {
+    return (!!this.source.page && !!this.source.pageImages) || !!this.source.templates;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getVersion = (): number => this.version;
+
+  private changed(): void {
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
+  private slot({ kind, id }: SlotRef): SlotImages {
+    const key = `${kind}:${id}`;
+    let images = this.slots.get(key);
+    if (!images) {
+      images = { pages: new Set(), entries: new Map(), prices: new Map() };
+      this.slots.set(key, images);
+    }
+    return images;
+  }
+
+  /** Loads the API pages (images, prices) covering drawables `from`..`to` of a slot that are not loaded yet */
+  ensureRange(slot: SlotRef, from: number, to: number): void {
+    const fetchPage = this.source.page;
+    if (!fetchPage) return;
+    const images = this.slot(slot);
+    for (const page of pagesFor(from, to)) {
+      if (images.pages.has(page)) continue;
+      images.pages.add(page);
+      const start = page * THUMBNAIL_PAGE_SIZE;
+      fetchPage({ kind: slot.kind, id: slot.id, from: start, to: start + THUMBNAIL_PAGE_SIZE - 1 })
+        .then(result => {
+          images.count = result.count;
+          for (const entry of result.entries ?? []) images.entries.set(entry.drawable, entry);
+          for (const { drawable, price } of result.prices ?? []) images.prices.set(drawable, price);
+          this.changed();
+        })
+        .catch(error => {
+          // Ask again the next time the range shows
+          images.pages.delete(page);
+          console.error(error);
+        });
+    }
+  }
+
+  /** Image of a drawable (and texture); undefined: show the number */
+  url(slot: SlotRef, drawable: number, texture = 0): string | undefined {
+    if (drawable < 0) return undefined;
+    const templates = this.source.templates;
+    let url: string | undefined;
+    if (this.source.page && this.source.pageImages) {
+      const entry = this.slots.get(`${slot.kind}:${slot.id}`)?.entries.get(drawable);
+      url = entry && texture > 0 && entry.textures.includes(texture) ? this.textureUrl(slot, drawable, texture) : entry?.url;
+    } else if (templates) {
+      url = thumbnailUrl(templates, slot.kind, slot.id, drawable, texture);
+    }
+    return url && !this.failedUrls.has(url) ? url : undefined;
+  }
+
+  /** Server price of a new piece (texture 0) from the pages; undefined: not loaded or the store does not price per piece */
+  price(slot: SlotRef, drawable: number): number | undefined {
+    return this.slots.get(`${slot.kind}:${slot.id}`)?.prices.get(drawable);
+  }
+
+  /** Whether a texture has an image of its own (else it shows texture 0's) */
+  hasTextureImage(slot: SlotRef, drawable: number, texture: number): boolean {
+    if (!this.source.pageImages && this.source.templates) return this.source.templates.perTexture;
+    return !!this.slots.get(`${slot.kind}:${slot.id}`)?.entries.get(drawable)?.textures.includes(texture);
+  }
+
+  private textureUrl(slot: SlotRef, drawable: number, texture: number): string | undefined {
+    const key = `${slot.kind}:${slot.id}:${drawable}:${texture}`;
+    if (this.textures.has(key)) return this.textures.get(key) ?? undefined;
+    const fetchOne = this.source.one;
+    if (!fetchOne) return undefined;
+    this.textures.set(key, null);
+    fetchOne({ kind: slot.kind, id: slot.id, drawable, texture })
+      .then(result => {
+        if (result.url) {
+          this.textures.set(key, result.url);
+          this.changed();
+        }
+      })
+      .catch(error => {
+        this.textures.delete(key);
+        console.error(error);
+      });
+    return undefined;
+  }
+
+  /** An image failed to load: the tile falls back to its number */
+  markFailed(url: string): void {
+    if (this.failedUrls.has(url)) return;
+    this.failedUrls.add(url);
+    this.changed();
+  }
+}
+
+/** Warms the image cache (appearance_get_thumbnail_preload answers); failures are fine */
+export function warmImages(urls: readonly string[]): void {
+  for (const url of urls) {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = url;
+  }
+}

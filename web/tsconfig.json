@@ -1,34 +1,29 @@
 {
   "compilerOptions": {
-    "target": "esnext",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "allowSyntheticDefaultImports": true,
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "noFallthroughCasesInSwitch": true,
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "es2023"],
     "module": "esnext",
     "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "strictNullChecks": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
     "noEmit": true,
-    "sourceMap": true,
-    "jsx": "react-jsx",
+    "types": ["vite/client"],
     "paths": {
       "@illenium-appearance/contract": ["../contract/src/index.ts"],
-      "@illenium-appearance/contract/mock": ["../contract/src/mock/index.ts"]
+      "@illenium-appearance/contract/mock": ["../contract/src/mock/index.ts"],
+      "@illume": ["../illume/src/index.ts"],
+      "@illume/styles.css": ["../illume/src/styles/index.css"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"]
     }
   },
-  "include": [
-    "src"
-  ], 
-  "exclude": [
-    "node_modules"
-  ]
+  "include": ["src", "../illume/src"],
+  "exclude": ["node_modules"]
 }

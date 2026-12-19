@@ -14,6 +14,7 @@ import type {
   Tattoo,
   TattooList,
 } from "./appearance";
+import type { DraftNotice, EditorMenu, NuiCallbacksV2 } from "./api2";
 import type { Locales } from "./locales";
 import type {
   EditorOutfitList,
@@ -43,7 +44,15 @@ export type UIFeature =
   | "cameraLight"
   | "cameraPoses"
   | "cameraTurnPed"
-  | "thumbnails";
+  | "thumbnails"
+  // NUI API 2 (illenium-appearance docs/nui-api.md)
+  | "cart"
+  | "paymentAccounts"
+  | "thumbnailApi"
+  | "drafts"
+  | "outfitManagement"
+  | "outfitSharing"
+  | "issuedOutfits";
 
 export const UI_FEATURES: readonly UIFeature[] = [
   "orbitCamera",
@@ -60,6 +69,13 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "starterOutfits",
   "randomOutfit",
   "faceImportExport",
+  "cart",
+  "paymentAccounts",
+  "thumbnailApi",
+  "drafts",
+  "outfitManagement",
+  "outfitSharing",
+  "issuedOutfits",
 ];
 
 /** `true`: enabled by the server and reported by the running variant. Missing keys mean disabled. */
@@ -121,8 +137,11 @@ export interface AppearanceUpdate {
 
 type Empty = Record<string, never>;
 
-/** Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with. */
-export interface NuiCallbacks {
+/**
+ * Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with.
+ * NUI API 2 callbacks (api2.ts) are included; a 6.x resource answers them with `1` or not at all.
+ */
+export interface NuiCallbacks extends NuiCallbacksV2 {
   appearance_get_ui: { request: Empty; response: GetUIResponse };
   appearance_ui_ready: { request: UIReadyRequest; response: 1 };
   appearance_get_locales: { request: Empty; response: Locales };
@@ -196,6 +215,14 @@ export interface DisplayPayload {
   camera?: CameraDisplayState;
   /** Absent when the resource predates feature negotiation */
   features?: UIFeatureFlags;
+  /** NUI API 2: `2`; absent from 6.x resources (use only the 6.x contract then) */
+  api?: 2;
+  /** NUI API 2: which editor this is; absent for editors other resources open with their own config */
+  menu?: EditorMenu;
+  /** NUI API 2 (feature `drafts`): a crash-safe draft of this editor was put back on the ped */
+  draft?: DraftNotice;
+  /** NUI API 2: day or night by the game clock at open (07:00-19:59 is day); an Illume theme with light "auto" uses it */
+  light?: "day" | "night";
 }
 
 /** Every Lua -> NUI message: `window` receives a MessageEvent whose data is `{ type, payload }`. */

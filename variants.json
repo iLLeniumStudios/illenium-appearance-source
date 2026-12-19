@@ -2,28 +2,12 @@
   "variants": [
     {
       "name": "default",
-      "description": "Reference UI (React), the contract's reference implementation",
+      "description": "The illenium-appearance UI on Illume (React), the contract's reference implementation",
       "path": "web",
       "install": "bun install",
       "build": "bun run build",
-      "output": "web/dist/default"
-    },
-    {
-      "name": "chase",
-      "description": "Card galleries with search, keyboard shortcuts and a session cost (port of chase5m/illenium-appearance)",
-      "path": "variants/chase",
-      "install": "bun install",
-      "build": "bun run build",
-      "output": "variants/chase/dist"
-    },
-    {
-      "name": "murderface",
-      "description": "Glass side panel with drawable grids, tattoo search and an outfit manager (port of fruitmob/murderface-appearance, Svelte)",
-      "path": "variants/murderface",
-      "install": "bun install",
-      "build": "bun run build",
-      "output": "variants/murderface/dist",
-      "smoke": { "localeKeys": ["ped.title", "headBlend.title", "components.title", "tattoos.title"] }
+      "output": "web/dist/default",
+      "smoke": { "localeKeys": ["props.hats", "components.jackets", "components.shoes"] }
     }
   ]
 }

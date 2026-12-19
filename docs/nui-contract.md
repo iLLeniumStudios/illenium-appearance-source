@@ -51,6 +51,7 @@ something a variant does not implement.
 | `cameraPoses` | `Config.CameraPoses` | Pose selector posting `appearance_set_pose`; initial pose in `appearance_display.camera.pose` | — |
 | `cameraTurnPed` | `Config.CameraTurnPed` (and `Config.EnableOrbitCamera`) | Right-button drag turns the ped: `pedYaw` of `appearance_orbit_camera` | Applies `pedYaw` |
 | `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
+| `cart`, `paymentAccounts`, `thumbnailApi`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |
 
 1. The variant reports what it implements once its message handlers are registered: `appearance_ui_ready`.
 2. Each `appearance_display` carries `features`: every server feature mapped to `true` when the server enables it
@@ -72,7 +73,7 @@ Requests and responses below are JSON. `—` means the request body is `{}` and 
 | `appearance_get_ui` | — | `{ variant: string }` | Loader only. Resets the variant's ready state (the page reloaded). |
 | `appearance_ui_ready` | `{ variant: string, version: string, features: UIFeature[] }` | `1` | Call once after the message handlers are registered. Unknown feature names are ignored. |
 | `appearance_get_locales` | — | `Locales` | UI strings for the server's `illenium-appearance:locale` convar, English-merged. Retry on failure; fall back to bundled English. |
-| `get_theme_configuration` | — | `{ currentTheme: string, themes: Theme[] }` | `Config.Theme` from `shared/theme.lua`. |
+| `get_theme_configuration` | — | `{ currentTheme: string, themes: Theme[] }` | `Config.Theme` from `shared/theme.lua`. The 2.x UI reads the active theme's optional `illume` table (`IllumeTheme`: accent, light, radius, fontScale, density, panelOpacity, animations); README "Look and theme". |
 | `appearance_get_settings` | — | `{ appearanceSettings: AppearanceSettings }` | Ranges, blacklists, ped list, tattoos, clothing groups for the current ped and player. Call after `appearance_display`. |
 | `appearance_get_data` | — | `{ config: CustomizationConfig, appearanceData: PedAppearance }` | Menu sections to show for this visit (`config`) and the current appearance. Lua waits 250 ms before answering. |
 
@@ -147,8 +148,17 @@ Outfits are applied to the ped like any other change: nothing is stored until `a
 
 | Type | Payload | Notes |
 | --- | --- | --- |
-| `appearance_display` | `{ asynchronous: boolean, camera?: { light: boolean, pose: CameraPose }, features?: Partial<Record<UIFeature, boolean>> }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). `camera`: state of the camera extras at open. |
+| `appearance_display` | `{ asynchronous: boolean, camera?: { light: boolean, pose: CameraPose }, features?: Partial<Record<UIFeature, boolean>>, api?: 2, menu?: EditorMenu, draft?: { savedAt: number }, light?: 'day' | 'night' }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). `camera`: state of the camera extras at open. `api`, `menu`, `draft`, `light` (game clock at open; an Illume theme with light "auto" follows it): [NUI API 2](#nui-api-2). |
 | `appearance_hide` | `{}` | The menu closed (save or exit). Reset state; the next `appearance_display` starts a new visit. |
+
+## NUI API 2
+
+The 2.x resource adds callbacks for the cart and payment account, the thumbnail API, crash-safe drafts and outfit
+management; the resource's `docs/nui-api.md` describes them and [`contract/src/api2.ts`](../contract/src/api2.ts) types
+them (`NuiCallbacksV2`, part of `NuiCallbacks`). `appearance_display.api` is `2` on such a resource; without it, use only
+the 6.x contract above. The server prices, owns and permits: a UI shows `appearance_get_cart`'s quote, never its own sum.
+
+UI strings of the 2.x UI travel in `Locales.ui` (`UiStrings`); a server locale without them keeps the UI's bundled English.
 
 ## Face codes
 
@@ -230,10 +240,17 @@ them, refuses a purchase the player cannot pay and re-applies the stored look wh
 server ([`data.json`](../contract/src/mock/data.json)) and exposes `window.__NUI_MOCK__` (`display()`, `hide()`,
 `send()`, `calls`, `uiReady`, `features()`). Its `display()` negotiates features like Lua does.
 
-- Variant dev server: install it before rendering, behind a dev-only dynamic import (see `web/src/index.tsx`).
+- Variant dev server: install it before rendering, behind a dev-only dynamic import (see `web/src/main.tsx`).
 - Built pages: `bun run serve` serves `web/dist` with the mock injected into every page; `bun run smoke` drives it.
 - `installMockNui({ thumbnails })` sets `appearanceSettings.thumbnails` (default: inline SVG placeholders for components,
   missing images for props to exercise the fallback; `null` for none). `display()` sends `camera: { light: true, pose: 'none' }`.
 - `installMockNui({ clothingItems })` sets `appearanceSettings.clothingItems` while the feature is negotiated (default:
-  `mockClothingItems('shop')`, a shop visit with worn and inventory pieces; `null` for none). Built pages take
+  by `menu`: `shop` in clothing stores, `wardrobe` in wardrobes, else `free`; `null` for none). Built pages take
   `?mockClothingItems=shop|wardrobe|free|off`.
+- NUI API 2: `installMockNui({ menu, draft, accounts, api2 })` opens that editor (its sections follow the resource's
+  menus), plays the server for the quote (per-piece prices, owned / blocked / missing lines), serves thumbnail pages (with per-piece prices in clothing stores) with
+  placeholder garments (every 9th drawable without one) and answers outfit management. `api2: false` answers like 6.x.
+- `realistic` (default true) gives the captured settings in-game shapes (slot sizes, 64-colour palettes, slider bounds,
+  sample tattoos); `scene: 'bright' | 'dark'` puts the reference's noon-snow or night-city backdrop behind the page for
+  screenshots; `theme` sets the active theme's `illume` table. `mockOptionsFromUrl()` reads all of these from `mock*`
+  query parameters (`contract/src/mock/browser.ts` lists them).

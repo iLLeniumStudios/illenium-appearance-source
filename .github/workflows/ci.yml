@@ -17,7 +17,7 @@ jobs:
         run: bun run test
       - name: Lint (default UI)
         run: bun run lint
-      - name: Build every variant (includes the chase and murderface type checks)
+      - name: Build every variant (type checks included)
         run: bun run build
       - name: Smoke test every variant through the loader (headless Chrome)
         run: bun run smoke

@@ -6,17 +6,17 @@ UI Source for illenium-appearance. NO SUPPORT IS PROVIDED FOR THIS. You're on yo
 
 | Path | What |
 | --- | --- |
-| `web/` | The `default` UI variant (React), the reference implementation of the NUI contract |
-| `variants/chase/` | The `chase` UI variant (vanilla TypeScript): card galleries with search, keyboard shortcuts, session cost. `bun run dev` there for its dev server |
-| `variants/murderface/` | The `murderface` UI variant (Svelte 5): glass side panel, drawable grids with optional thumbnails, tattoo search, outfit manager. `bun run dev` there for its dev server, `bun run check` for its type check |
+| `web/` | The UI (React, variant `default`): character creator, clothing stores, barber, surgeon, tattoo parlour, wardrobe and outfits, on NUI API 2 |
+| `illume/` | Illume, the illenium design kit (tokens, stylesheet, fonts, React primitives) the UI is built from; MIT, self-contained, synced by `scripts/sync-illume.js` |
 | `loader/index.html` | The resource's `ui_page`: asks Lua which variant the server uses and opens it |
-| `contract/` | NUI contract shared by all variants: TypeScript types, the mock NUI and its captured data |
+| `contract/` | NUI contract: TypeScript types (6.x contract and NUI API 2), the mock NUI and its captured data |
 | `docs/nui-contract.md` | Every NUI callback and message, and the feature negotiation |
 | `variants.json` | The variants `bun run build` builds and ships |
-| `scripts/` | Build, mock server and smoke test |
+| `scripts/` | Build, mock server, smoke test, Illume sync |
 
 The server picks one variant for everyone: `Config.UI` in the resource's `shared/config.lua`, or the replicated convar
-`setr illenium-appearance:ui <variant>` in server.cfg.
+`setr illenium-appearance:ui <variant>` in server.cfg. This repository ships one, `default`; a server can add its own
+(see [Adding a UI variant](#adding-a-ui-variant)).
 
 ## Building
 
@@ -27,12 +27,60 @@ bun run build    # builds every variant and assembles web/dist: loader index.htm
 bun run build -- default   # rebuild only the listed variants (keeps the others in web/dist)
 bun run release  # builds, then copies web/dist into ../illenium-appearance/web/dist
 bun run release -- path/to/illenium-appearance  # custom checkout location
-bun run test     # unit tests of the default variant
-bun run lint     # lint of the default variant
+bun run test     # unit tests of the UI
+bun run lint     # lint of the UI
 ```
 
-For the dev server, run `bun run start` in `web/`: the mock NUI answers every callback and opens the menu. Use
-`bun run build`, not `bun build` (that is Bun's own bundler).
+For the dev server, run `bun run start` in `web/`: the mock NUI answers every callback and opens the menu. Query
+parameters pick what it shows: `?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu`, `?mockDraft=1`
+(a restored draft), `?mockScene=bright|dark` (a game-like backdrop for screenshots), `?mockLight=day|night`,
+`?mockAccent=<hex>`, `?mockApi=6` (a 6.x resource). Use `bun run build`, not `bun build` (that is Bun's own bundler).
+
+## Look and theme
+
+The UI uses Illume, the design language of the illenium framework: translucent square panels, monochrome at rest, one
+neon accent only where the player acts (focus, selection, the window key tab). The kit lives in `illume/` under the MIT
+licence with its OFL fonts (`illume/src/styles/fonts/OFL.txt`); nothing is loaded from the network or from the framework
+at run time. Both licences ship with the build (`web/dist/default/licenses/`).
+
+Servers retheme it from the resource's `shared/theme.lua` without rebuilding: give the active theme an `illume` table.
+Every key is optional; a missing or invalid one keeps the default.
+
+```lua
+Config.Theme = {
+    currentTheme = "illume",
+    themes = {
+        {
+            id = "illume",
+            illume = {
+                accent = "#9d86ff",     -- neon accent, #rrggbb (default violet)
+                light = "auto",         -- "day" raises the plates for bright scenes, "night", or "auto" (game clock)
+                radius = 4,             -- window corner radius, 0-8 px
+                fontScale = 1,          -- 0.8-1.5
+                density = "comfortable", -- "compact" | "comfortable" | "spacious"
+                panelOpacity = 0.7,     -- window face opacity, 0.5-1
+                animations = true,      -- false: 120 ms fades only
+            },
+        },
+    },
+}
+```
+
+The 6.x theme keys (`primaryBackground`, `fontFamily`, ...) only style older UIs.
+
+### Syncing Illume
+
+`illume/` is a copy of the framework's `packages/ui` (we own both). After the kit changes:
+
+```sh
+bun run sync-illume                       # copies ../../iLLeniumRP/illenium-framework/packages/ui into illume/
+bun run sync-illume -- path/to/packages/ui
+bun run sync-illume -- --check            # exit 1 when illume/ differs from the kit (no copy)
+```
+
+It copies `src/` (minus the framework-only `src/client` and `src/tunables.ts`) and `locales/en.json`, refuses kit files
+that import a private `@illenium/*` package, and records the upstream commit in `illume/SOURCE`. `illume/LICENSE`
+and `illume/package.json` belong to this repository. Rebuild and smoke test after a sync.
 
 ## Adding a UI variant
 
@@ -59,7 +107,7 @@ For the dev server, run `bun run start` in `web/`: the mock NUI answers every ca
    folder. Optional `"smoke": { "localeKeys": ["ped.title", ...] }` lists the locale strings whose text proves the
    main menu rendered (default: the ped, inheritance, clothes and props section titles).
 5. Use the mock in its dev server: `installMockNui({ autoDisplay: true })` from `contract/src/mock` behind
-   `import.meta.env.DEV` (see `web/src/index.tsx`).
+   `import.meta.env.DEV` (see `web/src/main.tsx`).
 6. `bun run build && bun run smoke`, then `bun run release`. The resource's fxmanifest `files` already covers
    `web/dist/<any variant>/` html, js, css, json, images and fonts; other file types need a new glob there.
 
@@ -75,11 +123,10 @@ Manually (or without a local Chromium): `bun run serve`, then open
 `http://localhost:5180/index.html?mockVariant=<variant>&mockDisplay=1`. The page should end up on
 `/<variant>/index.html` showing the menu; `window.__NUI_MOCK__` in the console sends messages (`display()`, `hide()`)
 and lists the callbacks posted (`calls`). `mockGetUi=fail` makes `appearance_get_ui` fail (expect `default` after ~8 s).
+The `mock*` parameters of the dev server work here too (`contract/src/mock/browser.ts` lists them).
 
 ## Credits
 
 - [fivem-appearance](https://github.com/pedr0fontoura/fivem-appearance)
-- `chase` variant: ported from [chase5m/illenium-appearance](https://github.com/chase5m/illenium-appearance) by chase5m
-  (chasedevelopments), MIT; see `variants/chase/LICENSE` and `variants/chase/NOTICE`
-- `murderface` variant: ported from [fruitmob/murderface-appearance](https://github.com/fruitmob/murderface-appearance) by
-  fruitmob, MIT; see `variants/murderface/LICENSE` and `variants/murderface/NOTICE`
+- Fonts: [Barlow](https://github.com/jpt/barlow) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), SIL Open
+  Font License 1.1 (`illume/src/styles/fonts/OFL.txt`)

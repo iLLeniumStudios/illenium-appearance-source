@@ -1,72 +1,134 @@
-import { NuiStateProvider } from './hooks/nuiState';
-import GlobalStyles from './styles/global';
-
-import Appearance from './components/Appearance';
-import { DefaultTheme, ThemeProvider } from 'styled-components';
-import Nui from './Nui';
-import { useCallback, useEffect, useState } from 'react';
-import type { ThemeConfiguration, UIFeature, UIReadyRequest } from '@illenium-appearance/contract';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  UI_FEATURES,
+  type DisplayPayload,
+  type Locales,
+  type ThemeConfiguration,
+  type UIReadyRequest,
+} from '@illenium-appearance/contract';
+import { THEME_DEFAULTS, UiProvider, type UiStrings, type UiTheme } from '@illume';
 import { version } from '../package.json';
+import { onNuiMessage, post } from './nui';
+import { resolveTheme } from './theme';
+import { LocalesContext, resolveLocales } from './locales/i18n';
+import en, { type AppLocales } from './locales/en';
+import { useEditor } from './editor/useEditor';
+import { Shell } from './shell/Shell';
 
-// Optional features this variant implements (see docs/nui-contract.md)
-const SUPPORTED_FEATURES: UIFeature[] = [
-  'orbitCamera',
-  'randomize',
-  'clothingGroups',
-  'autoArms',
-  'pedsInClothingShops',
-  'clothingItems',
-  'cameraLight',
-  'cameraPoses',
-  'cameraTurnPed',
-  'thumbnails',
-  'outfitsInEditor',
-  'starterOutfits',
-  'randomOutfit',
-  'faceImportExport',
-];
+/** This UI's name in appearance_ui_ready (the folder in web/dist) */
+export const VARIANT = 'default';
 
-const defaultTheme: DefaultTheme = {
-  id: 'default',
-  borderRadius: '4px',
-  fontColor: '255, 255, 255',
-  fontColorHover: '255, 255, 255',
-  fontColorSelected: '0, 0, 0',
-  fontFamily: 'Inter',
-  primaryBackground: '0, 0, 0',
-  primaryBackgroundSelected: '255, 255, 255',
-  secondaryBackground: '0, 0, 0',
-  scaleOnHover: false,
-  sectionFontWeight: 'normal',
-  smoothBackgroundTransition: false,
-};
+const LOCALE_ATTEMPTS = 4;
 
-const App: React.FC = () => {
-  const [currentTheme, setCurrentTheme] = useState(defaultTheme);
+async function fetchLocales(): Promise<Locales | undefined> {
+  for (let attempt = 1; attempt <= LOCALE_ATTEMPTS; attempt++) {
+    try {
+      const answer = await post('appearance_get_locales');
+      if (answer && typeof answer === 'object') return answer;
+    } catch (error) {
+      console.error(`appearance_get_locales failed (attempt ${attempt}/${LOCALE_ATTEMPTS})`, error);
+    }
+    if (attempt < LOCALE_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
+  }
+  return undefined;
+}
 
-  const loadTheme = useCallback(async () => {
-    const themeData: ThemeConfiguration = await Nui.post('get_theme_configuration');
-    setCurrentTheme(themeData.themes.find(theme => theme.id === themeData.currentTheme) ?? defaultTheme);
+export type LoadState = 'loading' | 'ready' | 'failed';
+
+export interface Visit {
+  /** Changes with every appearance_display, so per-visit state starts over */
+  id: number;
+  display: DisplayPayload;
+  load: LoadState;
+}
+
+export function App() {
+  const [locales, setLocales] = useState<AppLocales>(en);
+  const [theme, setTheme] = useState<UiTheme>(THEME_DEFAULTS);
+  const [visit, setVisit] = useState<Visit>();
+  const { editor, clothesOff, actions } = useEditor();
+  // Id of the open visit (0: none), read by loads that finish after the menu closed or reopened
+  const openVisit = useRef(0);
+  const nextVisit = useRef(0);
+
+  useEffect(
+    () =>
+      onNuiMessage(message => {
+        if (message.type === 'appearance_display') {
+          const id = ++nextVisit.current;
+          openVisit.current = id;
+          setVisit({ id, display: message.payload ?? {}, load: 'loading' });
+        } else if (message.type === 'appearance_hide') {
+          openVisit.current = 0;
+          setVisit(undefined);
+          actions.load(undefined);
+        }
+      }),
+    [actions],
+  );
+
+  // After the message listener above: Lua sends appearance_display only once the UI reported ready
+  useEffect(() => {
+    const ready: UIReadyRequest = { variant: VARIANT, version, features: [...UI_FEATURES] };
+    post('appearance_ui_ready', ready).catch(error => console.error(error));
+    // Bundled English shows until (or if never) the server's strings arrive: the menu never waits on them
+    fetchLocales().then(server => server && setLocales(resolveLocales(server)));
+    post('get_theme_configuration')
+      .then(configuration => setTheme(resolveTheme(configuration as ThemeConfiguration)))
+      .catch(error => console.error(error));
   }, []);
 
-  useEffect(() => {
-    loadTheme().catch(console.error);
-  }, [loadTheme]);
+  const visitId = visit?.id;
+  const asynchronous = visit?.display.asynchronous ?? false;
 
-  // Runs after the children's effects, so the message handlers are registered before Lua learns the UI is ready
+  const loadVisit = useCallback(async () => {
+    if (visitId === undefined) return;
+    // A newer appearance_display (or appearance_hide) wins over this visit's answers
+    const setLoad = (load: LoadState) => setVisit(current => (current?.id === visitId ? { ...current, load } : current));
+    setLoad('loading');
+    try {
+      const settingsRequest = post('appearance_get_settings');
+      if (asynchronous) await settingsRequest;
+      const [{ appearanceSettings }, { config, appearanceData }] = await Promise.all([settingsRequest, post('appearance_get_data')]);
+      if (openVisit.current !== visitId) return;
+      actions.load({ config, settings: appearanceSettings, data: appearanceData, initial: appearanceData });
+      setLoad('ready');
+    } catch (error) {
+      console.error(error);
+      setLoad('failed');
+    }
+  }, [visitId, asynchronous, actions]);
+
   useEffect(() => {
-    const ready: UIReadyRequest = { variant: 'default', version, features: SUPPORTED_FEATURES };
-    Nui.post('appearance_ui_ready', ready).catch(console.error);
-  }, []);
+    void loadVisit();
+  }, [loadVisit]);
+
+  // `light: "auto"` follows the game clock Lua reports at open (appearance_display.light); a fixed light stays
+  const sceneLight = visit?.display.light;
+  const appliedTheme = useMemo<UiTheme>(
+    () => (theme.light === 'auto' && sceneLight ? { ...theme, light: sceneLight } : theme),
+    [theme, sceneLight],
+  );
+
+  const kitStrings = useMemo<Partial<UiStrings>>(
+    () => ({ cancel: locales.modal.decline, confirm: locales.modal.accept, close: locales.thumbnails.close }),
+    [locales],
+  );
 
   return (
-    <NuiStateProvider>
-      <ThemeProvider theme={currentTheme}>
-        <Appearance />
-        <GlobalStyles />
-      </ThemeProvider>
-    </NuiStateProvider>
+    <UiProvider theme={appliedTheme} strings={kitStrings} className="ap-root">
+      <LocalesContext.Provider value={locales}>
+        {visit && (
+          <Shell
+            key={visit.id}
+            visit={visit}
+            editor={visit.load === 'ready' ? editor : undefined}
+            clothesOff={clothesOff}
+            actions={actions}
+            onRetry={loadVisit}
+          />
+        )}
+      </LocalesContext.Provider>
+    </UiProvider>
   );
-};
-
-export default App;
+}

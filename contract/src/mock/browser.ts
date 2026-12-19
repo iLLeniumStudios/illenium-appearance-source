@@ -4,42 +4,39 @@
 //   ?mockDisplay=1       open the menu as soon as the variant reports appearance_ui_ready
 //   ?mockGetUi=fail      appearance_get_ui fails, as when Lua never answers (the loader falls back to "default")
 //   ?mockClothingItems=shop|wardrobe|free|off   mode of appearanceSettings.clothingItems (feature clothingItems), off: none
+//   ?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu   editor appearance_display opens (NUI API 2)
+//   ?mockDraft=1         a restored draft (feature drafts)
+//   ?mockApi=6           answer like a 6.x resource (no NUI API 2 fields)
+//   ?mockAccounts=cash,bank   accounts the quote offers
+//   ?mockScene=bright|dark    backdrop for screenshots; ?mockLight=day|night and ?mockAccent=<hex> set the Illume theme
 // sessionStorage "illenium-appearance:mock:getUiAnswers" counts the appearance_get_ui requests answered in this tab.
-import { installMockNui } from "./index";
-import { mockClothingItems } from "./clothingItems";
-import type { ClothingItemsMode } from "../clothingItems";
+import { installMockNui, mockOptionsFromUrl } from "./index";
 
 const STORAGE_PREFIX = "illenium-appearance:mock:";
 const ANSWERS_KEY = STORAGE_PREFIX + "getUiAnswers";
+const KEYS = [
+  "mockVariant", "mockDisplay", "mockGetUi", "mockClothingItems", "mockMenu", "mockDraft", "mockApi", "mockAccounts",
+  "mockScene", "mockLight", "mockAccent", "mockRealistic",
+];
 const params = new URLSearchParams(window.location.search);
 
-for (const key of ["mockVariant", "mockDisplay", "mockGetUi", "mockClothingItems"]) {
+for (const key of KEYS) {
   const value = params.get(key);
   if (value !== null) sessionStorage.setItem(STORAGE_PREFIX + key, value);
 }
 
-const variant =
-  sessionStorage.getItem(STORAGE_PREFIX + "mockVariant") ?? "default";
-const getUiFails =
-  sessionStorage.getItem(STORAGE_PREFIX + "mockGetUi") === "fail";
-
-const clothingItemsMode =
-  sessionStorage.getItem(STORAGE_PREFIX + "mockClothingItems") ?? "shop";
+const stored = (key: string) => sessionStorage.getItem(STORAGE_PREFIX + key);
+const variant = stored("mockVariant") ?? "default";
+const getUiFails = stored("mockGetUi") === "fail";
 
 installMockNui({
   variant,
-  clothingItems:
-    clothingItemsMode === "off"
-      ? null
-      : mockClothingItems(clothingItemsMode as ClothingItemsMode),
-  autoDisplay: sessionStorage.getItem(STORAGE_PREFIX + "mockDisplay") === "1",
+  ...mockOptionsFromUrl("", stored),
+  autoDisplay: stored("mockDisplay") === "1",
   handlers: {
     appearance_get_ui: () => {
       if (getUiFails) throw new Error("mock: appearance_get_ui set to fail");
-      sessionStorage.setItem(
-        ANSWERS_KEY,
-        String(Number(sessionStorage.getItem(ANSWERS_KEY) ?? 0) + 1),
-      );
+      sessionStorage.setItem(ANSWERS_KEY, String(Number(sessionStorage.getItem(ANSWERS_KEY) ?? 0) + 1));
       return { variant };
     },
   },
