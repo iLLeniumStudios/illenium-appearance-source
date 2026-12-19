@@ -245,7 +245,8 @@ server ([`data.json`](../contract/src/mock/data.json)) and exposes `window.__NUI
 - `installMockNui({ thumbnails })` sets `appearanceSettings.thumbnails` (default: inline SVG placeholders for components,
   missing images for props to exercise the fallback; `null` for none). `display()` sends `camera: { light: true, pose: 'none' }`.
 - `installMockNui({ clothingItems })` sets `appearanceSettings.clothingItems` while the feature is negotiated (default:
-  by `menu`: `shop` in clothing stores, `wardrobe` in wardrobes, else `free`; `null` for none). Built pages take
+  by `menu`: `shop` in clothing stores, `wardrobe` in wardrobes, else `free`; `null`: the feature is off, a classic paid
+  store). Built pages take
   `?mockClothingItems=shop|wardrobe|free|off`.
 - NUI API 2: `installMockNui({ menu, draft, accounts, api2 })` opens that editor (its sections follow the resource's
   menus), plays the server for the quote (per-piece prices, owned / blocked / missing lines), serves thumbnail pages (with per-piece prices in clothing stores) with

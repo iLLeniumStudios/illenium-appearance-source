@@ -27,7 +27,7 @@ import capture from "./data.json";
 import { editorOutfitHandlers } from "./outfits";
 import { mockClothingItems } from "./clothingItems";
 import { api2Handlers, type MockPed } from "./api2";
-import { menuConfig, realisticSettings } from "./realistic";
+import { menuConfig, realisticLook, realisticSettings } from "./realistic";
 import { SCENE_MARKUP } from "./scene";
 
 /** Responses captured from a running server (illenium-appearance on a freemode ped, every section enabled) */
@@ -203,7 +203,7 @@ const defaultHandlers = ({
     const items = clothingItems();
     return clone(items ? { ...appearanceSettings, clothingItems: items } : appearanceSettings);
   };
-  const look = clone(mockData.appearance_get_data.appearanceData);
+  const look = realistic ? realisticLook(clone(mockData.appearance_get_data.appearanceData)) : clone(mockData.appearance_get_data.appearanceData);
   // The mock "ped": what the change, outfit and random clothes callbacks change; the quote compares it with `initial`
   const ped: MockPed = { current: clone(look), initial: clone(look) };
   const setSlot = (component?: PedComponent, prop?: PedProp) => {
@@ -296,6 +296,8 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
       flags[feature] =
         serverFeatures.includes(feature) &&
         !!uiReady?.features.includes(feature) &&
+        // Like Lua: clothing items only when Config.ClothingItems is enabled (mockClothingItems=off: a classic paid shop)
+        (feature !== "clothingItems" || clothingItems !== null) &&
         // Like Lua: more than one account to offer
         (feature !== "paymentAccounts" || accounts.length > 1);
     }

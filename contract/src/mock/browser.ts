@@ -3,7 +3,7 @@
 //   ?mockVariant=<name>  variant appearance_get_ui answers with (default: "default")
 //   ?mockDisplay=1       open the menu as soon as the variant reports appearance_ui_ready
 //   ?mockGetUi=fail      appearance_get_ui fails, as when Lua never answers (the loader falls back to "default")
-//   ?mockClothingItems=shop|wardrobe|free|off   mode of appearanceSettings.clothingItems (feature clothingItems), off: none
+//   ?mockClothingItems=shop|wardrobe|free|off   mode of appearanceSettings.clothingItems (feature clothingItems), off: feature off (a classic paid store)
 //   ?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu   editor appearance_display opens (NUI API 2)
 //   ?mockDraft=1         a restored draft (feature drafts)
 //   ?mockApi=6           answer like a 6.x resource (no NUI API 2 fields)

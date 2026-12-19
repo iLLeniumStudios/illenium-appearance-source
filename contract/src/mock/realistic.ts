@@ -1,7 +1,7 @@
 // The captured settings carry placeholder ranges (every slot 0-255, three colours) and older slider bounds. These give
 // the mock the shapes a freemode ped has in game (game/customization.lua): slot sizes, 64-colour palettes, game-value
 // ranges for sliders, and sample tattoos, so screens look like a real visit.
-import type { AppearanceSettings, CustomizationConfig, Tattoo } from "../appearance";
+import type { AppearanceSettings, CustomizationConfig, PedAppearance, Tattoo } from "../appearance";
 import type { EditorMenu } from "../api2";
 
 const COMPONENT_SIZES: Record<number, [number, number]> = {
@@ -91,6 +91,19 @@ export function realisticSettings(settings: AppearanceSettings): AppearanceSetti
       highlight: { items: HAIR_PALETTE },
     },
     tattoos: { items: sampleTattoos(), opacity: { min: 0.1, max: 1, factor: 0.1 } },
+  };
+}
+
+/** The captured look with a lived-in head blend (two different parents, mixed resemblance and skin) and a few tattoos */
+export function realisticLook(look: PedAppearance): PedAppearance {
+  return {
+    ...look,
+    headBlend: { ...look.headBlend, shapeFirst: 4, skinFirst: 4, shapeSecond: 25, skinSecond: 25, shapeThird: 43, skinThird: 43, shapeMix: 0.4, skinMix: 0.6, thirdMix: 0.1 },
+    tattoos: {
+      ...look.tattoos,
+      ZONE_TORSO: sampleTattoos().ZONE_TORSO.filter((tattoo) => ["Koi Fish", "Compass"].includes(tattoo.label)),
+      ZONE_RIGHT_ARM: sampleTattoos().ZONE_RIGHT_ARM.filter((tattoo) => tattoo.label === "Swallow"),
+    },
   };
 }
 
