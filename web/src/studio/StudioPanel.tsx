@@ -26,7 +26,7 @@ import {
 } from '@illume';
 import { onNuiMessage, post, send } from '../nui';
 import { S } from './strings';
-import { describeItem, parsePieces, SCOPES, STEP_ORDER } from './model';
+import { describeItem, parsePieces, reviewImageUrl, SCOPES, STEP_ORDER } from './model';
 
 type Tab = 'run' | 'review' | 'results';
 
@@ -302,10 +302,10 @@ function ReviewTab({ resource }: { resource: string }) {
             key: 'image',
             header: '',
             width: 56,
-            render: row =>
-              row.image ? (
-                <img className="ap-studio__thumb" src={`https://cfx-nui-${resource}/${row.image}`} alt="" />
-              ) : null,
+            render: row => {
+              const src = reviewImageUrl(row, resource);
+              return src ? <img className="ap-studio__thumb" src={src} alt="" /> : null;
+            },
           },
           { key: 'what', header: S.item, render: row => describeItem(row) },
           { key: 'gender', header: S.gender, width: 70, render: row => row.gender },
@@ -515,6 +515,11 @@ function ResultsTab({
     setNotice(`${S.reprocessed}: ${answer.changed}`);
     setVersion(current => current + 1);
   };
+  const publish = async () => {
+    const answer = await post('studio_publish').catch(() => ({ error: 'callback', images: undefined }));
+    setNotice(answer.error ? (S.errors[answer.error] ?? answer.error) : `${S.publishing}: ${answer.images ?? 0}`);
+    setVersion(current => current + 1);
+  };
   const recapture = async () => {
     const answer = await post('studio_run', { scope: 'all', steps: { thumbnails: true }, pieces: failures }).catch(
       () => ({ error: 'callback' }),
@@ -557,6 +562,12 @@ function ResultsTab({
       {counts(S.steps.arms, results?.arms)}
       {counts(S.steps.gloves, results?.gloves)}
       {counts(S.steps.layering, results?.layering)}
+      {results?.publish?.mode === 'http' && (
+        <span className="ap-hint">
+          {`${S.published}: ${results.publish.published ?? 0} / ${(results.slots ?? []).reduce((sum, row) => sum + row.images, 0)}`}
+          {results.publish.running ? ` · ${S.publishRunning}` : ''}
+        </span>
+      )}
       {summary && <SummaryView summary={summary} />}
       {notice && <span className="ap-hint">{notice}</span>}
       <div className="ap-studio__line">
@@ -566,6 +577,11 @@ function ResultsTab({
         <Button variant="secondary" onClick={recapture} disabled={running || failures.length === 0}>
           {`${S.captureFailures} (${failures.length})`}
         </Button>
+        {results?.publish?.mode === 'http' && (
+          <Button variant="secondary" onClick={publish} disabled={running || results.publish.running}>
+            {S.publish}
+          </Button>
+        )}
       </div>
     </div>
   );

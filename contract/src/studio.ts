@@ -87,12 +87,16 @@ export interface StudioResults {
   gloves?: Partial<Record<StudioGender, { shapes: number; styles: number; review: number }>>;
   layering?: Partial<Record<StudioGender, { closed: number; open: number; clipping: number; review: number }>>;
   updated?: number;
+  /** Config.Thumbnails.publish: "http" uploads images to a media host; `published`: images with a URL there */
+  publish?: { mode: "resource" | "http"; published?: number; running?: boolean };
 }
 
 interface ReviewBase {
   gender: StudioGender;
   /** Captured image inside the resource (thumbnails/...png), when there is one */
   image?: string;
+  /** URL of that image on the media host (Config.Thumbnails.publish), when it is published */
+  imageUrl?: string;
   confidence?: number;
 }
 
@@ -159,6 +163,8 @@ export interface NuiCallbacksStudio {
   studio_results: { request: Empty; response: StudioResults };
   studio_review_list: { request: Empty; response: StudioReviewItem[] };
   studio_reprocess: { request: Empty; response: { changed: number } };
+  /** Uploads the captured images to the media host (unchanged ones are skipped); the outcome comes as a notification */
+  studio_publish: { request: Empty; response: { images?: number; error?: string } };
   studio_review_open: { request: Empty; response: { ok?: boolean; error?: string } };
   studio_review_close: { request: Empty; response: Empty };
   /** Puts the item on the live stand-in; `arms`: arms drawables of the gender */

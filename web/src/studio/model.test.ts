@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { describeItem, parsePieces, SCOPES } from './model';
+import { describeItem, parsePieces, reviewImageUrl, SCOPES } from './model';
 
 describe('capture studio panel model', () => {
+  it('loads a review image from its published URL when there is one, else from the resource', () => {
+    expect(
+      reviewImageUrl(
+        { image: 'thumbnails/male/component/11/5_0.png', imageUrl: 'https://cdn.example.com/m/abc/original' },
+        'illenium-appearance',
+      ),
+    ).toBe('https://cdn.example.com/m/abc/original');
+    expect(reviewImageUrl({ image: 'thumbnails/male/component/11/5_0.png' }, 'illenium-appearance')).toBe(
+      'https://cfx-nui-illenium-appearance/thumbnails/male/component/11/5_0.png',
+    );
+    expect(reviewImageUrl({}, 'illenium-appearance')).toBeUndefined();
+  });
+
   it('turns run summary lines into the pieces to capture again, once each', () => {
     expect(
       parsePieces([

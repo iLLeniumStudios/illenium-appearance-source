@@ -37,6 +37,15 @@ export const SCOPES: SelectOption<string>[] = [
   ...Object.entries(SLOT_NAMES).map(([slot, name]) => ({ value: slot, label: `${slot} (${name})` })),
 ];
 
+/** Where a review item's image loads from: its published URL when there is one, else the resource's copy */
+export function reviewImageUrl(
+  item: Pick<StudioReviewItem, 'image' | 'imageUrl'>,
+  resource: string,
+): string | undefined {
+  if (item.imageUrl) return item.imageUrl;
+  return item.image ? `https://cfx-nui-${resource}/${item.image}` : undefined;
+}
+
 /** One line naming a review item */
 export function describeItem(item: StudioReviewItem): string {
   switch (item.type) {
