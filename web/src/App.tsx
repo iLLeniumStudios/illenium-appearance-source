@@ -3,6 +3,7 @@ import {
   UI_FEATURES,
   type DisplayPayload,
   type Locales,
+  type StudioOpenPayload,
   type ThemeConfiguration,
   type UIReadyRequest,
 } from '@illenium-appearance/contract';
@@ -14,6 +15,7 @@ import { LocalesContext, resolveLocales } from './locales/i18n';
 import en, { type AppLocales } from './locales/en';
 import { useEditor } from './editor/useEditor';
 import { Shell } from './shell/Shell';
+import { StudioPanel } from './studio/StudioPanel';
 
 /** This UI's name in appearance_ui_ready (the folder in web/dist) */
 export const VARIANT = 'default';
@@ -46,6 +48,8 @@ export function App() {
   const [locales, setLocales] = useState<AppLocales>(en);
   const [theme, setTheme] = useState<UiTheme>(THEME_DEFAULTS);
   const [visit, setVisit] = useState<Visit>();
+  // The capture studio's staff panel (studio_open / studio_hide); a new object on every open
+  const [studio, setStudio] = useState<StudioOpenPayload>();
   const { editor, clothesOff, actions } = useEditor();
   // Id of the open visit (0: none), read by loads that finish after the menu closed or reopened
   const openVisit = useRef(0);
@@ -62,6 +66,10 @@ export function App() {
           openVisit.current = 0;
           setVisit(undefined);
           actions.load(undefined);
+        } else if (message.type === 'studio_open') {
+          setStudio({ ...message.payload });
+        } else if (message.type === 'studio_hide') {
+          setStudio(undefined);
         }
       }),
     [actions],
@@ -128,6 +136,7 @@ export function App() {
             onRetry={loadVisit}
           />
         )}
+        {studio && <StudioPanel key={JSON.stringify(studio)} payload={studio} />}
       </LocalesContext.Provider>
     </UiProvider>
   );

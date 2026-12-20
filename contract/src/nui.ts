@@ -15,6 +15,7 @@ import type {
   TattooList,
 } from "./appearance";
 import type { DraftNotice, EditorMenu, NuiCallbacksV2 } from "./api2";
+import type { NuiCallbacksStudio, StudioMessages } from "./studio";
 import type { Locales } from "./locales";
 import type {
   EditorOutfitList,
@@ -52,7 +53,9 @@ export type UIFeature =
   | "drafts"
   | "outfitManagement"
   | "outfitSharing"
-  | "issuedOutfits";
+  | "issuedOutfits"
+  // Capture studio panel (studio.ts)
+  | "studio";
 
 export const UI_FEATURES: readonly UIFeature[] = [
   "orbitCamera",
@@ -76,6 +79,7 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "outfitManagement",
   "outfitSharing",
   "issuedOutfits",
+  "studio",
 ];
 
 /** `true`: enabled by the server and reported by the running variant. Missing keys mean disabled. */
@@ -141,7 +145,7 @@ type Empty = Record<string, never>;
  * Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with.
  * NUI API 2 callbacks (api2.ts) are included; a 6.x resource answers them with `1` or not at all.
  */
-export interface NuiCallbacks extends NuiCallbacksV2 {
+export interface NuiCallbacks extends NuiCallbacksV2, NuiCallbacksStudio {
   appearance_get_ui: { request: Empty; response: GetUIResponse };
   appearance_ui_ready: { request: UIReadyRequest; response: 1 };
   appearance_get_locales: { request: Empty; response: Locales };
@@ -226,7 +230,7 @@ export interface DisplayPayload {
 }
 
 /** Every Lua -> NUI message: `window` receives a MessageEvent whose data is `{ type, payload }`. */
-export interface NuiMessages {
+export interface NuiMessages extends StudioMessages {
   appearance_display: DisplayPayload;
   appearance_hide: Empty;
 }

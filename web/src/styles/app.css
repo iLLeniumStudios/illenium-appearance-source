@@ -946,3 +946,50 @@
 .ap-dock__label {
   padding: 0 var(--il-space-1);
 }
+
+/* ---- Capture studio panel (staff): layout only, everything else from the kit ---- */
+.ap-studio > .il-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  overflow: auto;
+}
+
+.ap-studio__body,
+.ap-studio__stack,
+.ap-studio__review,
+.ap-studio__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.ap-studio__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ap-studio__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ap-studio__thumb {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.ap-studio__detail:focus-visible {
+  outline: 1px solid var(--il-accent);
+  outline-offset: 4px;
+}

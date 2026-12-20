@@ -52,6 +52,7 @@ something a variant does not implement.
 | `cameraTurnPed` | `Config.CameraTurnPed` (and `Config.EnableOrbitCamera`) | Right-button drag turns the ped: `pedYaw` of `appearance_orbit_camera` | Applies `pedYaw` |
 | `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
 | `cart`, `paymentAccounts`, `thumbnailApi`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |
+| `studio` | `Config.Thumbnails.studio.command` | The capture studio's staff panel (see [Capture studio](#capture-studio)) | `/appearancestudio` opens the panel (and takes the NUI focus) only when active |
 
 1. The variant reports what it implements once its message handlers are registered: `appearance_ui_ready`.
 2. Each `appearance_display` carries `features`: every server feature mapped to `true` when the server enables it
@@ -232,6 +233,23 @@ The contract's helpers implement the rules the server applies; UIs should use th
 
 Hide all of it when the feature is `false` or `clothingItems` is absent. Prices are informational: the server recomputes
 them, refuses a purchase the player cannot pay and re-applies the stored look when it keeps less than was submitted.
+
+## Capture studio
+
+Staff-only panel of the capture studio (illenium-appearance `docs/capture-studio.md`, `client/studio.lua`; types in
+`contract/src/studio.ts`). Lua sends `studio_open` (`{ resource, armsAccept, screenshot, running, progress? }`) with
+the NUI focus and `studio_hide`; during a run `studio_progress` before every piece and `studio_run_end` with the
+summary. The panel works outside the editor (no `appearance_display`); Escape posts `studio_close`.
+
+- Run: `studio_run` `{ scope, gender?, steps, pieces? }` → `{ ok } | { error }` (a locale key); `studio_pause`
+  `{ paused }`, `studio_stop`.
+- Review: `studio_review_open` (the live stand-in in the studio), `studio_review_list` → items (`arms`, `glove`,
+  `family`, `layering`, `piece`, with `image` = a path inside the resource: `https://cfx-nui-<resource>/<image>`),
+  `studio_review_show` (puts an item on the stand-in; answers the arms drawable count), `studio_review_arms`
+  `{ drawable, texture }` (live arms; answers the texture count), `studio_review_resolve` (a decision), and
+  `studio_review_close` when the review is left.
+- Results: `studio_results` (per slot images / empty / not loaded / scaled; arms, gloves and layering counts),
+  `studio_reprocess` → `{ changed }`.
 
 ## Mock NUI
 
