@@ -1,5 +1,6 @@
 import {
   THUMBNAIL_PAGE_SIZE,
+  type ClothingName,
   thumbnailUrl,
   type ThumbnailEntry,
   type ThumbnailPage,
@@ -25,7 +26,12 @@ export interface ThumbnailSource {
   one?: (request: ThumbnailRequest) => Promise<{ url?: string }>;
   /** 6.x (feature thumbnails): URL templates of this ped */
   templates?: ThumbnailSettings;
+  /** Feature clothingNames: the game's names of a range of drawables */
+  names?: (request: { kind: SlotRef['kind']; id: number; from: number; to: number }) => Promise<{ names?: ClothingName[] }>;
 }
+
+/** Drawables per names request: a visible range asks for one page, a name search for every page of the slot */
+export const NAMES_PAGE_SIZE = 200;
 
 interface SlotImages {
   /** Drawables of the slot (API); undefined until a page answered */
@@ -33,6 +39,8 @@ interface SlotImages {
   pages: Set<number>;
   entries: Map<number, ThumbnailEntry>;
   prices: Map<number, number>;
+  namePages: Set<number>;
+  names: Map<number, string>;
 }
 
 /**
@@ -73,7 +81,7 @@ export class ThumbnailStore {
     const key = `${kind}:${id}`;
     let images = this.slots.get(key);
     if (!images) {
-      images = { pages: new Set(), entries: new Map(), prices: new Map() };
+      images = { pages: new Set(), entries: new Map(), prices: new Map(), namePages: new Set(), names: new Map() };
       this.slots.set(key, images);
     }
     return images;
@@ -101,6 +109,37 @@ export class ThumbnailStore {
           console.error(error);
         });
     }
+  }
+
+  /** Whether pieces can have game names (feature clothingNames) */
+  get named(): boolean {
+    return !!this.source.names;
+  }
+
+  /** Loads the game names of drawables `from`..`to` of a slot that are not loaded yet (hair has none) */
+  ensureNames(slot: SlotRef, from: number, to: number): void {
+    const fetchNames = this.source.names;
+    if (!fetchNames || (slot.kind === 'component' && slot.id === 2)) return;
+    const images = this.slot(slot);
+    for (const page of pagesFor(from, to, NAMES_PAGE_SIZE)) {
+      if (images.namePages.has(page)) continue;
+      images.namePages.add(page);
+      const start = page * NAMES_PAGE_SIZE;
+      fetchNames({ kind: slot.kind, id: slot.id, from: start, to: start + NAMES_PAGE_SIZE - 1 })
+        .then(result => {
+          for (const { drawable, name } of result.names ?? []) images.names.set(drawable, name);
+          if ((result.names ?? []).length > 0) this.changed();
+        })
+        .catch(error => {
+          images.namePages.delete(page);
+          console.error(error);
+        });
+    }
+  }
+
+  /** The game's name of a piece; undefined: not loaded or an add-on piece (show its number) */
+  name(slot: SlotRef, drawable: number): string | undefined {
+    return this.slots.get(`${slot.kind}:${slot.id}`)?.names.get(drawable);
   }
 
   /** Image of a drawable (and texture); undefined: show the number */

@@ -322,8 +322,8 @@
   left: 0;
   display: flex;
   flex-direction: column;
-  width: calc((100% - 2 * var(--ap-grid-gap)) / 3);
-  height: 124px;
+  width: calc((100% - (var(--ap-grid-columns, 3) - 1) * var(--ap-grid-gap)) / var(--ap-grid-columns, 3));
+  height: calc(var(--ap-grid-row, 132px) - var(--ap-grid-gap));
   overflow: hidden;
   background: var(--il-slot-bg);
   border: 1px solid var(--il-slot-border);
@@ -992,4 +992,206 @@
 .ap-studio__detail:focus-visible {
   outline: 1px solid var(--il-accent);
   outline-offset: 4px;
+}
+
+/* ---- Numbers mode: piece / colour steppers over a dense list of number chips ---- */
+.ap-numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--il-space-3);
+  padding: var(--il-space-3);
+}
+
+.ap-piece {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--il-space-2);
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.ap-piece__label {
+  grid-column: 1 / -1;
+}
+
+.ap-piece__control {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ap-piece__input {
+  width: 72px;
+  height: 30px;
+  padding: 0 var(--il-space-2);
+  background: var(--il-sunken);
+  border: 1px solid var(--il-border-strong);
+  border-radius: var(--il-radius-sm);
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--il-text);
+}
+
+.ap-piece__input:focus-visible {
+  outline: none;
+  border-color: var(--il-accent-line);
+}
+
+.ap-piece__input.is-invalid {
+  border-color: var(--il-danger);
+}
+
+.ap-piece__pos {
+  font-family: var(--il-font-mono);
+  font-size: var(--il-fs-2xs);
+  color: var(--il-text-muted);
+  white-space: nowrap;
+}
+
+.ap-piece__caption {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-numbers__colour {
+  grid-template-columns: auto;
+  gap: 4px;
+}
+
+.ap-numbers__colour .ap-stepper__label {
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-2xs);
+  letter-spacing: var(--il-label-tracking);
+  text-transform: uppercase;
+  color: var(--il-text-muted);
+}
+
+.ap-numbers__colour .ap-stepper__value {
+  width: 76px;
+}
+
+.ap-grid--numbers {
+  --ap-grid-gap: 6px;
+}
+
+.ap-grid--numbers .ap-tile {
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: var(--il-plate);
+  border-color: var(--il-border);
+}
+
+.ap-chipnum__num {
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-md);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ap-tile:not(.is-active) .ap-chipnum__num {
+  color: var(--il-text-muted);
+}
+
+.ap-chipnum__marks {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--il-text);
+}
+
+.ap-chipnum__mark {
+  width: 5px;
+  height: 5px;
+}
+
+.ap-chipnum__mark--wearing {
+  background: var(--il-accent);
+}
+
+.ap-chipnum__mark--owned {
+  background: var(--il-success);
+}
+
+.ap-chipnum__price {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-2xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--il-text-muted);
+}
+
+/* ---- Game names ---- */
+.ap-tile__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--il-fs-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--il-text-muted);
+}
+
+.ap-tile__name + .ap-tile__price {
+  margin-left: 0;
+}
+
+.ap-selection__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--il-text-muted);
+}
+
+/* ---- Heritage subheads, named eye colours ---- */
+.ap-subhead {
+  margin: var(--il-space-1) 0 0;
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-sm);
+  font-weight: 650;
+  color: var(--il-text-muted);
+}
+
+.ap-swatches--names .ap-swatch {
+  justify-content: flex-start;
+  aspect-ratio: auto;
+  height: 30px;
+  padding: 0 var(--il-space-2);
+  background: var(--il-plate);
+}
+
+.ap-swatch__name {
+  overflow: hidden;
+  font-family: var(--il-font-display);
+  font-size: var(--il-fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Grid toolbar: search, then the grid / numbers switch ---- */
+.ap-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--il-space-2);
+}
+
+.ap-toolbar > .ap-search {
+  flex: 1;
+  min-width: 0;
 }

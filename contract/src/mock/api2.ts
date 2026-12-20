@@ -109,6 +109,9 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2O
   const shop = menu in STORE_COST;
   const codes = new Map<string, string>();
 
+  const MOCK_COLOURS = ["Black", "White", "Gray", "Navy", "Red", "Olive", "Tan", "Sky"];
+  const MOCK_GARMENTS = ["Fitted Tee", "Bomber", "Hoodie", "Parka", "Polo", "Leather Jacket", "Canvas Hat", "Biker"];
+
   return {
     appearance_get_cart: () => {
       if (!shop) return {};
@@ -149,6 +152,17 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2O
           urls.push(garmentUrl("component", component.component_id, d, 0));
       }
       return { urls };
+    },
+    appearance_get_clothing_names: ({ kind, id, from = 0, to }) => {
+      const slot = kind === "component" ? settings().components.find((c) => c.component_id === id) : settings().props.find((p) => p.prop_id === id);
+      const last = Math.min(slot ? slot.drawable.max : -1, to ?? from + 999, from + 999);
+      const names = [];
+      // Like the game: the first pieces have no shop item, add-ons (every 7th here) have no name
+      for (let drawable = Math.max(16, from); drawable <= last; drawable++) {
+        if (drawable % 7 === 0) continue;
+        names.push({ drawable, name: `${MOCK_COLOURS[drawable % MOCK_COLOURS.length]} ${MOCK_GARMENTS[(drawable >> 2) % MOCK_GARMENTS.length]}` });
+      }
+      return { names };
     },
     appearance_discard_draft: () => {
       onDiscard();

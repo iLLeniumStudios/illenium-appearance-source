@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   clothingSlotRule,
   ownedClothingDrawables,
@@ -15,6 +15,10 @@ import { useFavourites } from '../editor/favourites';
 import { useShell, usePaneKeys } from '../shell/context';
 import { ItemGrid, type ItemGridHandle } from '../ui/ItemGrid';
 import { Swatches } from '../ui/Swatches';
+import { Stepper } from '../ui/Stepper';
+import { PieceStepper } from '../ui/PieceStepper';
+import { GridModeToggle, NumberChip, NUMBER_COLUMNS, NUMBER_ROW_HEIGHT } from '../ui/NumberChip';
+import { matchesQuery, useGridMode } from '../editor/gridMode';
 import { IconStar } from '../icons';
 import type { Section } from '../sections';
 import { PaneFrame } from './Pane';
@@ -55,6 +59,8 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
   const { favourites, toggle } = useFavourites(`${editor.data.model}:${slot.kind}:${slot.id}`);
   const [filter, setFilter] = useState<Filter>(owned && items?.mode === 'wardrobe' ? 'owned' : 'all');
   const [search, setSearch] = useState('');
+  const { mode, setMode } = useGridMode(thumbnails.enabled);
+  const numbers = mode === 'numbers';
 
   const all = settings ? allowedValues(settings.drawable.min, settings.drawable.max, settings.blacklist.drawables) : [];
   const favouriteSet = new Set(favourites);
@@ -65,9 +71,15 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
       const group = groups.find(candidate => `group:${candidate.id}` === filter);
       if (group && !group.drawables.includes(drawable)) return false;
     }
-    const query = search.trim().replace(/^#/, '');
-    return query === '' || String(drawable).includes(query);
+    return matchesQuery(drawable, thumbnails.name(slot, drawable), search);
   });
+
+  // A name search needs every name of the slot (loaded once, a page at a time)
+  const nameSearch = thumbnails.named && /[^\d#\s-]/.test(search);
+  const lastDrawable = settings?.drawable.max ?? -1;
+  useEffect(() => {
+    if (nameSearch && lastDrawable >= 0) thumbnails.ensureNames({ kind: slot.kind, id: slot.id }, 0, lastDrawable);
+  }, [nameSearch, lastDrawable, thumbnails, slot.kind, slot.id]);
 
   const line = quote.quote?.lines.find(entry => entry.kind === slot.kind && entry.id === slot.id);
 
@@ -121,14 +133,37 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
     ...groups.map(group => ({ id: `group:${group.id}` as const, label: group.label })),
   ];
 
-  const describe = (drawable: number) => (drawable < 0 ? ui.grid.none : fmt(ui.grid.item, drawable));
+  const nameOf = (drawable: number) => (drawable < 0 ? undefined : thumbnails.name(slot, drawable));
+  const describe = (drawable: number) => {
+    if (drawable < 0) return ui.grid.none;
+    const name = nameOf(drawable);
+    return name ? `${fmt(ui.grid.item, drawable)}, ${name}` : fmt(ui.grid.item, drawable);
+  };
+
+  /** The tile's price text: the tried-on piece shows the quote's line, the others the server's price of a new piece */
+  const priceText = (drawable: number, selected: boolean): string | undefined => {
+    const wearing = drawable === initial.drawable;
+    const tileLine = selected && line && line.drawable === drawable ? line : undefined;
+    if (tileLine) return lineText(tileLine, ui.cart);
+    const price = wearing || owned?.has(drawable) ? undefined : thumbnails.price(slot, drawable);
+    return price === undefined ? undefined : price > 0 ? formatMoney(price) : ui.cart.statuses.free;
+  };
+
+  const renderChip = (drawable: number, selected: boolean) => (
+    <NumberChip
+      label={drawable < 0 ? '—' : String(drawable)}
+      wearing={drawable === initial.drawable}
+      owned={drawable !== initial.drawable && owned?.has(drawable)}
+      favourite={favouriteSet.has(drawable)}
+      price={priceText(drawable, selected)}
+    />
+  );
 
   const renderTile = (drawable: number, selected: boolean) => {
     const url = thumbnails.url(slot, drawable, selected ? current.texture : 0);
     const wearing = drawable === initial.drawable;
-    const tileLine = selected && line && line.drawable === drawable ? line : undefined;
-    // The tried-on piece shows the quote's line (owned, blocked...); the others the server's price of a new piece
-    const price = tileLine || wearing || owned?.has(drawable) ? undefined : thumbnails.price(slot, drawable);
+    const price = priceText(drawable, selected);
+    const name = nameOf(drawable);
     return (
       <>
         <span className="ap-tile__art">
@@ -147,8 +182,12 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
         {favouriteSet.has(drawable) && <IconStar size={13} filled className="ap-tile__fav" />}
         <span className="ap-tile__meta">
           <span className="ap-tile__id il-num">{drawable < 0 ? '—' : `#${drawable}`}</span>
-          {tileLine && <span className="ap-tile__price">{lineText(tileLine, ui.cart)}</span>}
-          {price !== undefined && <span className="ap-tile__price">{price > 0 ? formatMoney(price) : ui.cart.statuses.free}</span>}
+          {name && (
+            <span className="ap-tile__name" title={name}>
+              {name}
+            </span>
+          )}
+          {price !== undefined && <span className="ap-tile__price">{price}</span>}
         </span>
       </>
     );
@@ -184,9 +223,9 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
           className="ap-search"
           label={ui.grid.search}
           hideLabel
-          placeholder={ui.grid.search}
+          placeholder={thumbnails.named ? ui.grid.searchNames : ui.grid.search}
           value={search}
-          inputMode="numeric"
+          inputMode={thumbnails.named ? 'text' : 'numeric'}
           leading={<IconSearch size={16} />}
           trailing={<KeyCap>/</KeyCap>}
           onChange={event => setSearch(event.target.value)}
@@ -203,23 +242,52 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
             }
           }}
         />
+        <GridModeToggle mode={mode} onChange={setMode} />
       </div>
       <Chips label={section.label} chips={chips} value={filter} onChange={setFilter} />
+      {numbers && (
+        <div className="ap-numbers il-plate">
+          <PieceStepper
+            label={section.label}
+            values={filtered.length > 0 ? filtered : all}
+            value={current.drawable}
+            onChange={select}
+            caption={nameOf(current.drawable)}
+          />
+          {textures.length > 0 && (
+            <Stepper
+              className="ap-numbers__colour"
+              label={ui.grid.colour1}
+              values={textures}
+              value={current.texture}
+              format={texture => String(texture + 1)}
+              onChange={selectTexture}
+            />
+          )}
+        </div>
+      )}
       <ItemGrid
         ref={grid}
+        className={numbers ? 'ap-grid--numbers' : undefined}
+        columns={numbers ? NUMBER_COLUMNS : undefined}
+        rowHeight={numbers ? NUMBER_ROW_HEIGHT : undefined}
         items={filtered}
         value={current.drawable}
         onSelect={select}
         label={section.label}
         describe={describe}
-        renderTile={renderTile}
+        renderTile={numbers ? renderChip : renderTile}
         onVisible={values => {
           const drawables = values.filter(value => value >= 0);
-          if (drawables.length > 0) thumbnails.ensureRange(slot, Math.min(...drawables), Math.max(...drawables));
+          if (drawables.length === 0) return;
+          const from = Math.min(...drawables);
+          const to = Math.max(...drawables);
+          thumbnails.ensureRange(slot, from, to);
+          thumbnails.ensureNames(slot, from, to);
         }}
         empty={empty}
       />
-      {textures.length > 0 && (
+      {!numbers && textures.length > 0 && (
         <div className="ap-colourway">
           <div className="ap-colourway__head">
             <span className="il-label">
@@ -250,6 +318,7 @@ export function SlotPane({ section, slot }: { section: Section; slot: SlotRef })
           <span className="ap-selection__title">
             {section.label} {current.drawable < 0 ? `· ${ui.grid.none}` : <span className="il-num">#{current.drawable}</span>}
           </span>
+          {!numbers && nameOf(current.drawable) && <span className="ap-selection__name">{nameOf(current.drawable)}</span>}
           <span className="ap-selection__meta">
             {current.drawable === initial.drawable && current.texture === initial.texture ? (
               <Badge tone="accent">{ui.grid.wearing}</Badge>

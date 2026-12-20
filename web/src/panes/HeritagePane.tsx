@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, IconButton, Plate } from '@illume';
+import type { PedHeadBlend } from '@illenium-appearance/contract';
+import { Button, IconButton, Plate, Toggle } from '@illume';
 import { useLocales } from '../locales/i18n';
 import { allowedValues, isFreemode } from '../editor/appearance';
 import { useFavourites } from '../editor/favourites';
@@ -39,7 +40,15 @@ export function HeadTools() {
   );
 }
 
-/** Parents (face and skin together), resemblance, skin tone and the optional third parent */
+/**
+ * Face changes that keep skin linked: while `linked`, the skin parent follows the face parent (the 6.x creator's
+ * separate inputs, made quick for the usual case). Picking a skin parent of its own unlinks.
+ */
+export function parentChange(slot: 'First' | 'Second' | 'Third', face: number, linked: boolean): Partial<PedHeadBlend> {
+  return linked ? { [`shape${slot}`]: face, [`skin${slot}`]: face } : { [`shape${slot}`]: face };
+}
+
+/** Parents (face and skin parent each, skin linked to the face until picked apart), resemblance, skin tone, third parent */
 export function HeritagePane({ section }: { section: Section }) {
   const locales = useLocales();
   const { ui, headBlend: strings } = locales;
@@ -49,6 +58,20 @@ export function HeritagePane({ section }: { section: Section }) {
   const { favourites, toggle } = useFavourites(`${editor.data.model}:parents`);
   const faces = allowedValues(settings.shapeFirst.min, settings.shapeFirst.max);
   const favouriteFirst = [...favourites.filter(face => faces.includes(face)), ...faces.filter(face => !favourites.includes(face))];
+  const skins = allowedValues(settings.skinFirst.min, settings.skinFirst.max);
+  const [linked, setLinked] = useState(
+    () => blend.shapeFirst === blend.skinFirst && blend.shapeSecond === blend.skinSecond && blend.shapeThird === blend.skinThird,
+  );
+  const changeFace = (slot: 'First' | 'Second' | 'Third', face: number) => actions.changeHeadBlend(parentChange(slot, face, linked));
+  const changeSkin = (slot: 'First' | 'Second' | 'Third', skin: number) => {
+    setLinked(false);
+    actions.changeHeadBlend({ [`skin${slot}`]: skin });
+  };
+  const relink = (next: boolean) => {
+    setLinked(next);
+    // Linking again puts each skin back on its face
+    if (next) actions.changeHeadBlend({ skinFirst: blend.shapeFirst, skinSecond: blend.shapeSecond, skinThird: blend.shapeThird });
+  };
 
   const star = (face: number) => (
     <IconButton
@@ -64,22 +87,27 @@ export function HeritagePane({ section }: { section: Section }) {
     <PaneFrame section={section} actions={<HeadTools />}>
       <Plate className="ap-group">
         <h3 className="il-label">{ui.heritage.parents}</h3>
+        <Toggle label={ui.heritage.linked} checked={linked} onChange={relink} />
+        <h4 className="ap-subhead">{strings.shape.firstOption}</h4>
         <Stepper
-          label={strings.shape.firstOption}
+          label={ui.heritage.face}
           values={favouriteFirst}
           value={blend.shapeFirst}
           format={parentName}
-          onChange={face => actions.changeHeadBlend({ shapeFirst: face, skinFirst: face })}
+          onChange={face => changeFace('First', face)}
           trailing={star(blend.shapeFirst)}
         />
+        <Stepper label={ui.heritage.skin} values={skins} value={blend.skinFirst} format={parentName} onChange={skin => changeSkin('First', skin)} />
+        <h4 className="ap-subhead">{strings.shape.secondOption}</h4>
         <Stepper
-          label={strings.shape.secondOption}
+          label={ui.heritage.face}
           values={favouriteFirst}
           value={blend.shapeSecond}
           format={parentName}
-          onChange={face => actions.changeHeadBlend({ shapeSecond: face, skinSecond: face })}
+          onChange={face => changeFace('Second', face)}
           trailing={star(blend.shapeSecond)}
         />
+        <Stepper label={ui.heritage.skin} values={skins} value={blend.skinSecond} format={parentName} onChange={skin => changeSkin('Second', skin)} />
       </Plate>
       <Plate className="ap-group">
         <Range
@@ -105,7 +133,14 @@ export function HeritagePane({ section }: { section: Section }) {
           values={allowedValues(settings.shapeThird.min, settings.shapeThird.max)}
           value={blend.shapeThird}
           format={parentName}
-          onChange={face => actions.changeHeadBlend({ shapeThird: face, skinThird: face })}
+          onChange={face => changeFace('Third', face)}
+        />
+        <Stepper
+          label={strings.race.skin}
+          values={allowedValues(settings.skinThird.min, settings.skinThird.max)}
+          value={blend.skinThird}
+          format={parentName}
+          onChange={skin => changeSkin('Third', skin)}
         />
         <Range
           label={strings.race.mix}

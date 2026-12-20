@@ -58,6 +58,8 @@ export interface PedHeadOverlays {
   moleAndFreckles: PedHeadOverlayValue;
   chestHair: PedHeadOverlayValue;
   bodyBlemishes: PedHeadOverlayValue;
+  /** Overlay 12 ("add body blemishes"); absent from looks saved before 7.0 */
+  addBodyBlemishes?: PedHeadOverlayValue;
 }
 
 export interface PedHair {

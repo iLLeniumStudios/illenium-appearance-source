@@ -172,6 +172,7 @@ function EditorShell({ visit, editor, clothesOff, actions }: EditorShellProps) {
   const imageApi = has('thumbnailApi');
   const pages = imageApi || (api2 && has('cart'));
   const templates = has('thumbnails') ? settings.thumbnails : undefined;
+  const named = api2 && has('clothingNames');
   const { component: componentTemplate, prop: propTemplate, perTexture } = templates ?? {};
   const thumbnails = useMemo(
     () =>
@@ -180,6 +181,7 @@ function EditorShell({ visit, editor, clothesOff, actions }: EditorShellProps) {
           page: pages ? request => post('appearance_get_thumbnails', request) : undefined,
           pageImages: imageApi,
           one: imageApi ? request => post('appearance_get_thumbnail', request) : undefined,
+          names: named ? request => post('appearance_get_clothing_names', request) : undefined,
           templates:
             !imageApi && componentTemplate !== undefined && propTemplate !== undefined
               ? { component: componentTemplate, prop: propTemplate, perTexture: !!perTexture }
@@ -187,7 +189,7 @@ function EditorShell({ visit, editor, clothesOff, actions }: EditorShellProps) {
         },
         data.model,
       ),
-    [pages, imageApi, componentTemplate, propTemplate, perTexture, data.model],
+    [pages, imageApi, named, componentTemplate, propTemplate, perTexture, data.model],
   );
 
   useEffect(() => {

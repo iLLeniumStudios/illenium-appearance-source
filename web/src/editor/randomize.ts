@@ -32,6 +32,7 @@ const OVERLAY_PROFILES: Record<keyof PedHeadOverlays, OverlayProfile> = {
   moleAndFreckles: { chance: 0.3, opacity: [0.1, 0.6] },
   chestHair: { chance: 0.4, opacity: [0.4, 1], gender: 'male', color: 'hair' },
   bodyBlemishes: { chance: 0.2, opacity: [0.1, 0.4] },
+  addBodyBlemishes: { chance: 0.1, opacity: [0.1, 0.4] },
 };
 
 // Base game palette: hair colours 0-28 are natural shades, eye colours 0-8 natural irises
@@ -96,9 +97,10 @@ const randomHeadOverlays = (
   for (const key of Object.keys(current) as (keyof PedHeadOverlays)[]) {
     const setting = settings[key];
     const profile = OVERLAY_PROFILES[key];
-    if (!setting || !profile) continue;
+    const base = current[key];
+    if (!setting || !profile || !base) continue;
 
-    const overlay: PedHeadOverlayValue = { ...current[key] };
+    const overlay: PedHeadOverlayValue = { ...base };
     const genderAllowed = !profile.gender || (profile.gender === 'male') === isMale;
 
     if (genderAllowed && Math.random() < profile.chance) {

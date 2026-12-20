@@ -110,6 +110,7 @@ const en: Locales = {
     moleAndFreckles: 'Mole and Freckles',
     chestHair: 'Chest hair',
     bodyBlemishes: 'Body blemishes',
+    addBodyBlemishes: 'More body blemishes',
     eyeColor: 'Eye color',
   },
   components: {

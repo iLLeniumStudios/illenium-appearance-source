@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from '@illume';
 
 /** Grid geometry at 1080p (the document zooms with the screen); matches .ap-grid in app.css */
@@ -59,6 +59,10 @@ export interface ItemGridProps {
   onVisible?: (values: readonly number[]) => void;
   empty?: ReactNode;
   className?: string;
+  /** Tiles per row (numbers mode: dense chips) */
+  columns?: number;
+  /** Row pitch in px at 1080p, gap included */
+  rowHeight?: number;
   ref?: Ref<ItemGridHandle>;
 }
 
@@ -67,13 +71,26 @@ export interface ItemGridProps {
  * Arrows move in two dimensions, PageUp / PageDown by a screen, Home / End; selection follows the cursor, so the ped
  * shows each piece as the player moves through them.
  */
-export function ItemGrid({ items, value, onSelect, label, renderTile, describe, onVisible, empty, className, ref }: ItemGridProps) {
+export function ItemGrid({
+  items,
+  value,
+  onSelect,
+  label,
+  renderTile,
+  describe,
+  onVisible,
+  empty,
+  className,
+  columns = GRID_COLUMNS,
+  rowHeight = GRID_ROW_HEIGHT,
+  ref,
+}: ItemGridProps) {
   const id = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(480);
   const cursor = value === undefined ? -1 : items.indexOf(value);
-  const { first, last, rows } = gridWindow(scrollTop, height, items.length);
+  const { first, last, rows } = gridWindow(scrollTop, height, items.length, columns, rowHeight);
 
   useImperativeHandle(ref, () => ({ focus: () => viewport.current?.focus() }), []);
 
@@ -90,13 +107,13 @@ export function ItemGrid({ items, value, onSelect, label, renderTile, describe, 
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element || cursor < 0) return;
-    const top = Math.floor(cursor / GRID_COLUMNS) * GRID_ROW_HEIGHT;
-    const bottom = top + GRID_ROW_HEIGHT;
+    const top = Math.floor(cursor / columns) * rowHeight;
+    const bottom = top + rowHeight;
     if (top < element.scrollTop) element.scrollTop = top;
     else if (bottom > element.scrollTop + element.clientHeight) element.scrollTop = bottom - element.clientHeight;
-  }, [cursor]);
+  }, [cursor, columns, rowHeight]);
 
-  const visible = items.slice(first * GRID_COLUMNS, (last + 1) * GRID_COLUMNS);
+  const visible = items.slice(first * columns, (last + 1) * columns);
   // visible changes identity every render; its key says when the range moved
   const visibleKey = visible.length > 0 ? `${visible[0]}:${visible[visible.length - 1]}:${visible.length}` : '';
   const visibleRef = useRef({ visible, onVisible });
@@ -110,8 +127,8 @@ export function ItemGrid({ items, value, onSelect, label, renderTile, describe, 
   if (items.length === 0 && empty !== undefined) return <>{empty}</>;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const pageRows = Math.max(1, Math.floor(height / GRID_ROW_HEIGHT) - 1);
-    const next = gridMove(event.key, cursor, items.length, GRID_COLUMNS, pageRows);
+    const pageRows = Math.max(1, Math.floor(height / rowHeight) - 1);
+    const next = gridMove(event.key, cursor, items.length, columns, pageRows);
     if (next === null) return;
     event.preventDefault();
     if (next !== cursor) onSelect(items[next]);
@@ -126,11 +143,12 @@ export function ItemGrid({ items, value, onSelect, label, renderTile, describe, 
       aria-activedescendant={cursor >= 0 ? `${id}-${items[cursor]}` : undefined}
       tabIndex={0}
       onKeyDown={onKeyDown}
+      style={{ '--ap-grid-columns': columns, '--ap-grid-row': `${rowHeight}px` } as CSSProperties}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
     >
-      <div className="ap-grid__space" style={{ height: rows * GRID_ROW_HEIGHT }}>
+      <div className="ap-grid__space" style={{ height: rows * rowHeight }}>
         {visible.map((item, offset) => {
-          const index = first * GRID_COLUMNS + offset;
+          const index = first * columns + offset;
           const selected = index === cursor;
           return (
             <div
@@ -141,7 +159,7 @@ export function ItemGrid({ items, value, onSelect, label, renderTile, describe, 
               aria-label={describe(item)}
               className={cx('ap-tile', selected && 'il-cut is-active')}
               style={{
-                transform: `translate(calc(${index % GRID_COLUMNS} * (100% + var(--ap-grid-gap))), ${Math.floor(index / GRID_COLUMNS) * GRID_ROW_HEIGHT}px)`,
+                transform: `translate(calc(${index % columns} * (100% + var(--ap-grid-gap))), ${Math.floor(index / columns) * rowHeight}px)`,
               }}
               onClick={() => {
                 viewport.current?.focus();

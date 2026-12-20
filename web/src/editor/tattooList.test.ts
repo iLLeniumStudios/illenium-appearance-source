@@ -96,4 +96,10 @@ describe('withFade (barber)', () => {
     expect(names(list, 'ZONE_HAIR')).toEqual([FADE_2.name]);
     expect(names(list, 'ZONE_TORSO')).toEqual([A.name]);
   });
+
+  it('"No fade" empties the hair zone and keeps the tattoos', () => {
+    const list = withFade({ ZONE_TORSO: [A], ZONE_HAIR: [FADE] }, undefined);
+    expect(names(list, 'ZONE_HAIR')).toEqual([]);
+    expect(names(list, 'ZONE_TORSO')).toEqual([A.name]);
+  });
 });

@@ -58,7 +58,8 @@ export interface EditorActions {
   changeHeadOverlay(key: keyof PedHeadOverlays, change: Partial<PedHeadOverlayValue>): void;
   changeEyeColor(eyeColor: number): void;
   changeHair(change: Partial<PedHair>): Promise<void>;
-  changeFade(fade: Tattoo): Promise<void>;
+  /** undefined: "No fade" */
+  changeFade(fade: Tattoo | undefined): Promise<void>;
   /** `false`: the server refused the purchase (Config.ChargePerTattoo and the player cannot pay) */
   applyTattoo(tattoo: Tattoo, opacity: number): Promise<boolean>;
   previewTattoo(tattoo: Tattoo, opacity: number): void;
@@ -211,7 +212,7 @@ export function useEditor(): Editor {
     (key: keyof PedHeadOverlays, change: Partial<PedHeadOverlayValue>) => {
       const current = ref.current;
       if (!current) return;
-      const headOverlays = { ...current.data.headOverlays, [key]: { ...current.data.headOverlays[key], ...change } };
+      const headOverlays = { ...current.data.headOverlays, [key]: { style: 0, opacity: 0, ...current.data.headOverlays[key], ...change } };
       setData(data => ({ ...data, headOverlays }));
       send('appearance_change_head_overlay', headOverlays);
     },
@@ -254,7 +255,7 @@ export function useEditor(): Editor {
   );
 
   const changeFade = useCallback(
-    async (fade: Tattoo) => {
+    async (fade: Tattoo | undefined) => {
       const current = ref.current;
       if (!current) return;
       const tattoos = withFade(current.data.tattoos, fade);

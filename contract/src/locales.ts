@@ -82,6 +82,17 @@ export interface UiStrings {
     remove: string;
     /** "Item %d" (number fallback for screen readers) */
     item: string;
+    /** Search placeholder when pieces have game names */
+    searchNames: string;
+    showImages: string;
+    showNumbers: string;
+    /** Numbers mode: the piece stepper's label */
+    piece: string;
+    /** Numbers mode: the colour stepper's label */
+    colour1: string;
+    /** "%d of %d" */
+    position: string;
+    noSuchNumber: string;
   };
   cart: {
     title: string;
@@ -129,6 +140,10 @@ export interface UiStrings {
     thirdHint: string;
     previous: string;
     next: string;
+    face: string;
+    skin: string;
+    /** Toggle: picking a face parent picks the same skin parent */
+    linked: string;
   };
   appearance: {
     style: string;
@@ -310,6 +325,7 @@ export interface Locales {
     moleAndFreckles: string;
     chestHair: string;
     bodyBlemishes: string;
+    addBodyBlemishes?: string;
     eyeColor: string;
   };
   components: {

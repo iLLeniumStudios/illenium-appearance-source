@@ -51,7 +51,7 @@ something a variant does not implement.
 | `cameraPoses` | `Config.CameraPoses` | Pose selector posting `appearance_set_pose`; initial pose in `appearance_display.camera.pose` | — |
 | `cameraTurnPed` | `Config.CameraTurnPed` (and `Config.EnableOrbitCamera`) | Right-button drag turns the ped: `pedYaw` of `appearance_orbit_camera` | Applies `pedYaw` |
 | `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
-| `cart`, `paymentAccounts`, `thumbnailApi`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |
+| `cart`, `paymentAccounts`, `thumbnailApi`, `clothingNames`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |
 | `studio` | `Config.Thumbnails.studio.command` | The capture studio's staff panel (see [Capture studio](#capture-studio)) | `/appearancestudio` opens the panel (and takes the NUI focus) only when active |
 
 1. The variant reports what it implements once its message handlers are registered: `appearance_ui_ready`.

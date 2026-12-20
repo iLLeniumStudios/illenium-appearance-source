@@ -7,6 +7,9 @@ import { FADE_ZONE } from '../editor/tattooList';
 import { useShell, usePaneKeys } from '../shell/context';
 import { ItemGrid } from '../ui/ItemGrid';
 import { Stepper } from '../ui/Stepper';
+import { PieceStepper } from '../ui/PieceStepper';
+import { GridModeToggle, NumberChip, NUMBER_COLUMNS, NUMBER_ROW_HEIGHT } from '../ui/NumberChip';
+import { useGridMode } from '../editor/gridMode';
 import { Swatches } from '../ui/Swatches';
 import { IconStar } from '../icons';
 import type { Section } from '../sections';
@@ -27,7 +30,11 @@ export function HairPane({ section }: { section: Section }) {
   const textures = allowedValues(Math.max(0, settings.texture.min), settings.texture.max, settings.blacklist.textures);
   const fades = isFreemode(editor.data.model) && !editor.config.automaticFade ? (editor.settings.tattoos.items[FADE_ZONE] ?? []) : [];
   const fade = editor.data.tattoos?.[FADE_ZONE]?.[0];
+  // -1: "No fade"
   const fadeIndex = fades.findIndex(entry => entry.name === fade?.name);
+  const initialStyle = editor.initial.hair.style;
+  const { mode, setMode } = useGridMode(thumbnails.enabled);
+  const numbers = mode === 'numbers';
 
   usePaneKeys(event => {
     if (event.key.toLowerCase() !== 'f') return false;
@@ -36,9 +43,26 @@ export function HairPane({ section }: { section: Section }) {
   });
 
   return (
-    <PaneFrame section={section} meta={fmt(ui.grid.count, styles.length)}>
+    <PaneFrame section={section} meta={fmt(ui.grid.count, styles.length)} actions={<GridModeToggle mode={mode} onChange={setMode} />}>
+      {numbers && (
+        <div className="ap-numbers il-plate">
+          <PieceStepper label={headOverlays.hair.style} values={styles} value={hair.style} onChange={style => void actions.changeHair({ style, texture: 0 })} />
+          {textures.length > 1 && (
+            <Stepper
+              className="ap-numbers__colour"
+              label={headOverlays.hair.texture}
+              values={textures}
+              value={hair.texture}
+              format={texture => String(texture + 1)}
+              onChange={texture => void actions.changeHair({ texture })}
+            />
+          )}
+        </div>
+      )}
       <ItemGrid
-        className="ap-grid--short"
+        className={numbers ? 'ap-grid--short ap-grid--numbers' : 'ap-grid--short'}
+        columns={numbers ? NUMBER_COLUMNS : undefined}
+        rowHeight={numbers ? NUMBER_ROW_HEIGHT : undefined}
         items={styles}
         value={hair.style}
         onSelect={style => void actions.changeHair({ style, texture: 0 })}
@@ -46,6 +70,7 @@ export function HairPane({ section }: { section: Section }) {
         describe={style => fmt(ui.grid.item, style)}
         onVisible={values => thumbnails.ensureRange(HAIR, Math.min(...values), Math.max(...values))}
         renderTile={style => {
+          if (numbers) return <NumberChip label={String(style)} wearing={style === initialStyle} favourite={favourites.includes(style)} />;
           const url = thumbnails.url(HAIR, style);
           return (
             <>
@@ -80,20 +105,22 @@ export function HairPane({ section }: { section: Section }) {
           describe={index => fmt(ui.grid.item, index)}
         />
       </Plate>
+      {((!numbers && textures.length > 1) || fades.length > 0) && (
       <Plate className="ap-group">
-        {textures.length > 1 && (
+        {!numbers && textures.length > 1 && (
           <Stepper label={headOverlays.hair.texture} values={textures} value={hair.texture} onChange={texture => void actions.changeHair({ texture })} />
         )}
         {fades.length > 0 && (
           <Stepper
             label={headOverlays.hair.fade}
-            values={fades.map((_, index) => index)}
-            value={Math.max(0, fadeIndex)}
+            values={[-1, ...fades.map((_, index) => index)]}
+            value={fadeIndex}
             format={index => fades[index]?.label ?? ui.appearance.fadeNone}
-            onChange={index => void actions.changeFade({ ...fades[index] })}
+            onChange={index => void actions.changeFade(index < 0 ? undefined : { ...fades[index] })}
           />
         )}
       </Plate>
+      )}
     </PaneFrame>
   );
 }

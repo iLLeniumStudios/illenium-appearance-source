@@ -190,6 +190,8 @@ export function parseFaceCode(
     for (const key of Object.keys(
       settings.headOverlays,
     ) as (keyof PedHeadOverlays)[]) {
+      // Codes made before 7.0 have no overlay 12
+      if (key === "addBodyBlemishes" && overlaysJson[key] === undefined) continue;
       headOverlays[key] = parseHeadOverlay(
         overlaysJson,
         key,

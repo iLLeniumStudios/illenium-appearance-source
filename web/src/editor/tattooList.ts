@@ -31,8 +31,8 @@ export const withoutTattoos = (tattoos: TattooList): TattooList => {
   return updated;
 };
 
-/** Hair fade picked at the barber: it replaces the previous one */
-export const withFade = (tattoos: TattooList, fade: Tattoo): TattooList => ({ ...tattoos, [fade.zone]: [fade] });
+/** Hair fade picked at the barber: it replaces the previous one; undefined: "No fade" (the zone empties) */
+export const withFade = (tattoos: TattooList, fade: Tattoo | undefined): TattooList => ({ ...tattoos, [fade?.zone ?? FADE_ZONE]: fade ? [fade] : [] });
 
 /** Tattoo shown at this opacity while it is chosen in the list (a copy: the shop's list keeps its own) */
 export const previewOf = (tattoo: Tattoo, opacity: number): Tattoo => ({ ...tattoo, opacity });

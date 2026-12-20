@@ -63,7 +63,9 @@ function sampleTattoos(): Record<string, Tattoo[]> {
 /** The captured settings with in-game shapes */
 export function realisticSettings(settings: AppearanceSettings): AppearanceSettings {
   const range = (min: number, max: number) => ({ min, max, factor: 0.1 });
-  const faceFeatures = Object.fromEntries(Object.keys(settings.faceFeatures).map((key) => [key, range(-1, 1)])) as AppearanceSettings["faceFeatures"];
+  // Face features and parent mixes move in steps of 0.01 (Lua 7.0)
+  const fine = (min: number, max: number) => ({ min, max, factor: 0.01 });
+  const faceFeatures = Object.fromEntries(Object.keys(settings.faceFeatures).map((key) => [key, fine(-1, 1)])) as AppearanceSettings["faceFeatures"];
   const headOverlays = Object.fromEntries(
     Object.entries(settings.headOverlays).map(([key, value]) => {
       const palette = ["makeUp", "blush", "lipstick"].includes(key) ? MAKEUP_PALETTE : HAIR_PALETTE;
@@ -80,9 +82,10 @@ export function realisticSettings(settings: AppearanceSettings): AppearanceSetti
       const [drawables, textures] = PROP_SIZES[prop.prop_id] ?? [20, 3];
       return { ...prop, drawable: { min: -1, max: drawables }, texture: { min: -1, max: textures } };
     }),
-    headBlend: { ...settings.headBlend, shapeMix: range(0, 1), skinMix: range(0, 1), thirdMix: range(0, 1) },
+    headBlend: { ...settings.headBlend, shapeMix: fine(0, 1), skinMix: fine(0, 1), thirdMix: fine(0, 1) },
     faceFeatures,
-    headOverlays,
+    headOverlays: { ...headOverlays, addBodyBlemishes: { style: { min: 0, max: 1 }, opacity: range(0, 1) } },
+    eyeColor: { min: 0, max: 31 },
     hair: {
       ...settings.hair,
       style: { min: 0, max: 78 },

@@ -80,3 +80,5 @@ export const IconRefresh = icon(<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9m0-5v5h-5"
 export const IconMore = icon(<path d="M11 5h2m-2 7h2m-2 7h2" />);
 export const IconPiece = icon(<path d="M4 8l8-4 8 4v8l-8 4-8-4zm0 0 8 4 8-4m-8 4v8" />);
 export const IconBadge = icon(<path d="M5 4h14v16l-7-4-7 4z" />);
+export const IconGrid = icon(<path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" />);
+export const IconNumbers = icon(<path d="M4 5h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 15h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z" />);

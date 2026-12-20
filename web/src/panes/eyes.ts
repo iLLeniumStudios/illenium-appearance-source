@@ -1,0 +1,38 @@
+// Names of the game's eye colours (SetPedEyeColor 0-31), as the GTA Online creator and the 6.x menu show them
+const EYE_COLOR_NAMES = [
+  'Green',
+  'Emerald',
+  'Light Blue',
+  'Ocean Blue',
+  'Light Brown',
+  'Dark Brown',
+  'Hazel',
+  'Dark Gray',
+  'Light Gray',
+  'Pink',
+  'Yellow',
+  'Purple',
+  'Blackout',
+  'Shades of Gray',
+  'Tequila Sunrise',
+  'Atomic',
+  'Warp',
+  'ECola',
+  'Space Ranger',
+  'Ying Yang',
+  'Bullseye',
+  'Lizard',
+  'Dragon',
+  'Extra Terrestrial',
+  'Goat',
+  'Smiley',
+  'Possessed',
+  'Demon',
+  'Infected',
+  'Alien',
+  'Undead',
+  'Zombie',
+];
+
+/** "Hazel", or the number past the game's list */
+export const eyeColorName = (index: number): string => EYE_COLOR_NAMES[index] ?? `#${index}`;

@@ -137,6 +137,11 @@ export function mockOptionsFromUrl(search: string, read: (key: string) => string
   if (read("mockDraft") === "1") options.draft = { savedAt: Math.floor(Date.now() / 1000) - 7 * 60 };
   if (read("mockApi") === "6") options.api2 = false;
   if (read("mockRealistic") === "0") options.realistic = false;
+  // Like Lua with Config.Thumbnails.enabled = false: no image features, the grids show numbers
+  if (read("mockThumbnails") === "off") {
+    options.thumbnails = null;
+    options.serverFeatures = UI_FEATURES.filter((feature) => feature !== "thumbnailApi" && feature !== "thumbnails");
+  }
   const scene = read("mockScene");
   if (scene === "bright" || scene === "dark") options.scene = scene;
   const light = read("mockLight");

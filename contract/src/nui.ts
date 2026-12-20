@@ -50,6 +50,7 @@ export type UIFeature =
   | "cart"
   | "paymentAccounts"
   | "thumbnailApi"
+  | "clothingNames"
   | "drafts"
   | "outfitManagement"
   | "outfitSharing"
@@ -75,6 +76,7 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "cart",
   "paymentAccounts",
   "thumbnailApi",
+  "clothingNames",
   "drafts",
   "outfitManagement",
   "outfitSharing",

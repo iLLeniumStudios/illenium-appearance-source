@@ -109,6 +109,16 @@ export interface ThumbnailRequest {
   texture: number;
 }
 
+// Game clothing names (feature `clothingNames`): base-game and DLC pieces named from the game's shop data
+
+/** At most this many drawables per `appearance_get_clothing_names` call */
+export const CLOTHING_NAMES_PAGE_SIZE = 1000;
+
+export interface ClothingName {
+  drawable: number;
+  name: string;
+}
+
 // Outfit management (features `outfitManagement`, `outfitSharing`, `issuedOutfits`); ids from appearance_get_outfits
 
 export interface RenameOutfitResponse {
@@ -152,6 +162,8 @@ export interface NuiCallbacksV2 {
   appearance_get_thumbnail: { request: ThumbnailRequest; response: { url?: string } };
   /** Images around the worn drawable of every slot the editor shows; warm them with `new Image().src` */
   appearance_get_thumbnail_preload: { request: { radius?: number }; response: { urls: string[] } };
+  /** Names of a range of drawables; pieces without a game name (add-ons) are left out */
+  appearance_get_clothing_names: { request: ThumbnailRangeRequest; response: { names: ClothingName[] } };
   /** Drops the restored draft; replace settings and data like appearance_change_model */
   appearance_discard_draft: { request: Empty; response: AppearanceUpdate };
   /** Share code of a player outfit (created on first ask); no code for other outfits */

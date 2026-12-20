@@ -110,3 +110,39 @@ describe('ThumbnailStore (6.x templates)', () => {
     expect(store.url({ kind: 'prop', id: 0 }, -1)).toBeUndefined();
   });
 });
+
+describe('ThumbnailStore names (feature clothingNames)', () => {
+  it('loads a page of names once, answers them per drawable and leaves add-ons nameless', async () => {
+    const fetchNames = vi.fn(async ({ from }: { from: number }) => ({ names: [{ drawable: from + 30, name: 'Black Smooth Fitted' }] }));
+    const store = new ThumbnailStore({ names: fetchNames }, 'mp_m_freemode_01');
+    const changed = vi.fn();
+    store.subscribe(changed);
+    store.ensureNames(TOPS, 0, 40);
+    store.ensureNames(TOPS, 10, 60);
+    await flush();
+    expect(fetchNames).toHaveBeenCalledTimes(1);
+    expect(store.name(TOPS, 30)).toBe('Black Smooth Fitted');
+    expect(store.name(TOPS, 31)).toBeUndefined();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('never asks for hair names and does nothing without the feature', () => {
+    const fetchNames = vi.fn(async () => ({ names: [] }));
+    new ThumbnailStore({ names: fetchNames }, 'mp_m_freemode_01').ensureNames({ kind: 'component', id: 2 }, 0, 10);
+    expect(fetchNames).not.toHaveBeenCalled();
+    const plain = new ThumbnailStore({}, 'mp_m_freemode_01');
+    plain.ensureNames(TOPS, 0, 10);
+    expect(plain.named).toBe(false);
+  });
+
+  it('asks again for a page that failed', async () => {
+    const fetchNames = vi.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({ names: [{ drawable: 5, name: 'Hoodie' }] });
+    const store = new ThumbnailStore({ names: fetchNames }, 'mp_m_freemode_01');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    store.ensureNames(TOPS, 0, 10);
+    await flush();
+    store.ensureNames(TOPS, 0, 10);
+    await flush();
+    expect(store.name(TOPS, 5)).toBe('Hoodie');
+  });
+});
