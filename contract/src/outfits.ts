@@ -1,13 +1,27 @@
 // Outfits inside the editor (features `outfitsInEditor`, `starterOutfits`); docs/nui-contract.md "Outfits in the editor"
 
 /** Where an outfit offered in the editor comes from */
-export type EditorOutfitSource = "player" | "job" | "gang" | "starter";
+export type EditorOutfitSource =
+  | "player"
+  | "job"
+  | "gang"
+  | "starter"
+  /** Menu `locker`: the character's own saved clothes; `name` is empty, the UI names it */
+  | "own";
 
 export interface EditorOutfit {
   /** Opaque id; post it back unchanged */
   id: string;
   name: string;
   source: EditorOutfitSource;
+  /** Work outfits: label of the job or gang */
+  group?: string;
+  /** Work outfits: the lowest grade that may wear it */
+  grade?: number;
+  /** Work outfits: name of that grade */
+  gradeLabel?: string;
+  /** Work outfits above the player's grade: shown, never worn (`appearance_apply_outfit` answers false) */
+  locked?: boolean;
 }
 
 /** `appearance_get_outfits`: the outfits for the current ped model */

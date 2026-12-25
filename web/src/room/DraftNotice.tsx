@@ -3,7 +3,7 @@ import { Banner, Button, useToast } from '@illume';
 import { post } from '../nui';
 import { fmt, useLocales } from '../locales/i18n';
 import type { AppLocales } from '../locales/en';
-import { useShell } from './context';
+import { useRoom } from './context';
 
 /** "just now", "12 min ago", "3 h ago" for a unix time in seconds */
 export function timeAgo(savedAt: number, now: number, strings: AppLocales['ui']['draft']): string {
@@ -14,9 +14,9 @@ export function timeAgo(savedAt: number, now: number, strings: AppLocales['ui'][
 }
 
 /** A crash-safe draft was put back on the ped (feature drafts): say so and offer to start over */
-export function DraftBanner({ savedAt }: { savedAt: number }) {
+export function DraftNotice({ savedAt }: { savedAt: number }) {
   const { ui } = useLocales();
-  const { actions } = useShell();
+  const { actions } = useRoom();
   const toast = useToast();
   const [state, setState] = useState<'shown' | 'busy' | 'gone'>('shown');
   // Read once: the notice describes when the draft was kept, not a live clock
@@ -39,7 +39,7 @@ export function DraftBanner({ savedAt }: { savedAt: number }) {
   return (
     <Banner
       tone="info"
-      className="ap-draft"
+      className="rm-draft"
       title={ui.draft.title}
       message={fmt(ui.draft.message, timeAgo(savedAt, openedAt, ui.draft))}
       action={

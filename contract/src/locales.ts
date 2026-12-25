@@ -9,6 +9,8 @@ export interface UiStrings {
     surgeon: string;
     pedMenu: string;
     wardrobe: string;
+    outfits: string;
+    locker: string;
     other: string;
   };
   shell: {
@@ -213,6 +215,21 @@ export interface UiStrings {
     male: string;
     female: string;
     noResults: string;
+  };
+  room: {
+    /** The look the player came in with, first in the outfits */
+    now: string;
+    /** The same in a locker room */
+    ownClothes: string;
+    /** The account cannot pay the total */
+    short: string;
+    /** Wardrobe without owned pieces */
+    emptyWardrobe: string;
+    /** Slot without drawables */
+    emptySlot: string;
+    /** Clears filters and search */
+    showAll: string;
+    share: string;
   };
 }
 

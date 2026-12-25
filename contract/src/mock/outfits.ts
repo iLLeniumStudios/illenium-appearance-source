@@ -6,10 +6,11 @@ import type {
 } from "../appearance";
 import type { AppearanceUpdate } from "../nui";
 import type { EditorOutfit, EditorOutfitList } from "../outfits";
+import type { EditorMenu } from "../api2";
 import type { MockPed } from "./api2";
 import type { MockHandlers } from "./index";
 
-const MAX_OUTFITS = 10;
+const MAX_OUTFITS = 30;
 const MAX_NAME_LENGTH = 50;
 
 // [component_id or prop_id, drawable, texture]
@@ -23,9 +24,21 @@ interface MockOutfit extends EditorOutfit {
 const OUTFITS: MockOutfit[] = [
   { id: "player:1", name: "Casual", source: "player", components: [[4, 1, 0], [6, 1, 0], [8, 15, 0], [11, 3, 0]], props: [[0, -1, 0]] },
   { id: "player:2", name: "Night out", source: "player", components: [[4, 10, 0], [6, 10, 0], [8, 15, 0], [11, 4, 0]], props: [[1, 5, 0]] },
-  { id: "job:police:1", name: "Patrol", source: "job", components: [[4, 35, 0], [6, 25, 0], [8, 58, 0], [11, 55, 0]], props: [[0, 46, 0]] },
-  { id: "gang:ballas:1", name: "Colors", source: "gang", components: [[4, 5, 2], [6, 9, 0], [8, 15, 0], [11, 14, 7]], props: [] },
+  { id: "player:3", name: "Winter coat and boots", source: "player", components: [[4, 7, 0], [6, 24, 0], [11, 77, 2]], props: [[0, 5, 0]] },
+  { id: "player:4", name: "Beach", source: "player", components: [[4, 15, 1], [6, 5, 0], [11, 5, 0]], props: [] },
+  { id: "gang:ballas:1", name: "Colors", source: "gang", group: "Ballas", components: [[4, 5, 2], [6, 9, 0], [8, 15, 0], [11, 14, 7]], props: [] },
 ];
+
+const JOB_OUTFITS: MockOutfit[] = [
+  { id: "job:police:1", name: "Cadet", source: "job", group: "Police", grade: 0, gradeLabel: "Recruit", components: [[4, 35, 0], [6, 25, 0], [8, 58, 0], [11, 55, 0]], props: [] },
+  { id: "job:police:2", name: "Patrol", source: "job", group: "Police", grade: 1, gradeLabel: "Officer", components: [[4, 35, 0], [6, 25, 0], [8, 58, 0], [11, 55, 0]], props: [[0, 46, 0]] },
+  { id: "job:police:3", name: "Traffic", source: "job", group: "Police", grade: 1, gradeLabel: "Officer", components: [[4, 35, 1], [6, 25, 0], [11, 56, 0]], props: [[0, 17, 0]] },
+  { id: "job:police:4", name: "Sergeant", source: "job", group: "Police", grade: 2, gradeLabel: "Sergeant", components: [[4, 36, 0], [6, 25, 0], [11, 57, 0]], props: [] },
+  { id: "job:police:5", name: "Dress uniform", source: "job", group: "Police", grade: 3, gradeLabel: "Lieutenant", locked: true, components: [], props: [] },
+];
+
+/** Menu "locker": the character's saved clothes come first */
+const OWN: MockOutfit = { id: "own", name: "", source: "own", components: [[4, 15, 0], [6, 35, 0], [11, 15, 0]], props: [[0, -1, 0]] };
 
 const STARTER_OUTFITS: MockOutfit[] = [
   { id: "starter:1", name: "Street", source: "starter", components: [[4, 0, 0], [6, 1, 0], [8, 15, 0], [11, 0, 0]], props: [] },
@@ -39,11 +52,7 @@ const RANDOM_PROP_CHANCE = 0.35;
 const randomInt = (min: number, max: number) =>
   min + Math.floor(Math.random() * (max - min + 1));
 
-const summary = ({ id, name, source }: MockOutfit): EditorOutfit => ({
-  id,
-  name,
-  source,
-});
+const summary = ({ components: _components, props: _props, ...outfit }: MockOutfit): EditorOutfit => outfit;
 
 /** Outfit lists kept per mock install, so saved outfits show up in the next appearance_get_outfits */
 export function editorOutfitHandlers(
@@ -52,9 +61,19 @@ export function editorOutfitHandlers(
   data: { config: CustomizationConfig; appearanceData: PedAppearance },
   // The mock "ped": what the outfit and random clothes callbacks change
   ped: MockPed,
+  menu: EditorMenu,
+  amount: "none" | "some" | "many",
 ): MockHandlers {
-  const outfits = structuredClone(OUTFITS);
-  let nextId = outfits.length + 1;
+  const listed = () => {
+    if (menu === "locker") return [OWN, ...(amount === "none" ? [] : JOB_OUTFITS)];
+    if (amount === "none") return [];
+    // An outfit room has no uniforms, the clothing editor does
+    return menu === "outfits" ? OUTFITS.filter((outfit) => outfit.source === "player") : [...OUTFITS, ...JOB_OUTFITS.slice(0, 2)];
+  };
+  const outfits = structuredClone(listed());
+  if (amount === "many" && menu !== "locker")
+    outfits.unshift(...Array.from({ length: 24 }, (_, index): MockOutfit => ({ ...structuredClone(OUTFITS[index % 4]), id: `player:${100 + index}`, name: `Outfit ${index + 1}` })));
+  let nextId = 200;
 
   const list = (): EditorOutfitList => ({
     outfits: outfits.map(summary),
@@ -119,7 +138,7 @@ export function editorOutfitHandlers(
       const outfit = [...outfits, ...STARTER_OUTFITS].find(
         (candidate) => candidate.id === id,
       );
-      return outfit ? update(outfit.components, outfit.props) : false;
+      return outfit && !outfit.locked ? update(outfit.components, outfit.props) : false;
     },
     appearance_save_outfit: (request) => {
       if ("id" in request) {

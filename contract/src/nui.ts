@@ -55,6 +55,11 @@ export type UIFeature =
   | "outfitManagement"
   | "outfitSharing"
   | "issuedOutfits"
+  // Fitting room: the view moves aside for the page's own panels; outfits on live figures next to the ped
+  | "viewShift"
+  | "outfitFigures"
+  // Editor menus "outfits" and "locker": outfit and locker rooms open in the editor instead of a menu
+  | "outfitRooms"
   // Capture studio panel (studio.ts)
   | "studio";
 
@@ -81,6 +86,9 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "outfitManagement",
   "outfitSharing",
   "issuedOutfits",
+  "viewShift",
+  "outfitFigures",
+  "outfitRooms",
   "studio",
 ];
 
@@ -235,6 +243,8 @@ export interface DisplayPayload {
 export interface NuiMessages extends StudioMessages {
   appearance_display: DisplayPayload;
   appearance_hide: Empty;
+  /** A controller button, as the key that does the same (Config.EditorController) */
+  appearance_key: { key: string };
 }
 
 export type NuiMessageType = keyof NuiMessages;

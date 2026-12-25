@@ -2,14 +2,14 @@ import { useId, useState } from 'react';
 import { createFaceCode, parseFaceCode } from '@illenium-appearance/contract';
 import { Button, Dialog, useToast } from '@illume';
 import { useLocales } from '../locales/i18n';
-import { useShell } from '../shell/context';
+import { useRoom } from './context';
 import { copyText } from '../ui/clipboard';
 
 /** Face code export (copy) or import (paste and apply) of the head; feature faceImportExport */
 export function FaceCodeDialog({ mode, onClose }: { mode: 'export' | 'import'; onClose: () => void }) {
   const locales = useLocales();
   const { faceCode } = locales;
-  const { editor, actions } = useShell();
+  const { editor, actions } = useRoom();
   const toast = useToast();
   const id = useId();
   const [exported] = useState(() => createFaceCode(editor.data));

@@ -12,6 +12,8 @@ export interface QuoteState {
   failed: boolean;
   /** Picks the account the save charges; false when the server refused it */
   setAccount(account: string): Promise<boolean>;
+  /** Asks again (after a failed request) */
+  retry(): void;
 }
 
 /**
@@ -56,5 +58,5 @@ export function useQuote(enabled: boolean, look: PedAppearance | undefined): Quo
     [refresh],
   );
 
-  return { quote: enabled ? quote : undefined, failed: enabled && failed, setAccount };
+  return { quote: enabled ? quote : undefined, failed: enabled && failed, setAccount, retry: () => void refresh() };
 }

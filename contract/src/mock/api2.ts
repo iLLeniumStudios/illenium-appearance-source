@@ -5,6 +5,7 @@ import type { CartLine, CartLineStatus, EditorMenu, Quote } from "../api2";
 import type { ClothingItemsSettings } from "../clothingItems";
 import { clothingPieceStatus } from "../clothingItems";
 import type { MockHandlers } from "./index";
+import { mockStage } from "./stage";
 
 export interface MockPed {
   /** The look on the mock ped now */
@@ -22,6 +23,8 @@ const SLOT_PRICES: Record<string, number> = {
   "component:1": 40, "component:4": 90, "component:5": 60, "component:6": 120, "component:7": 45, "component:8": 50,
   "component:9": 150, "component:10": 30, "component:11": 160, "prop:0": 60, "prop:1": 80, "prop:2": 70, "prop:6": 220, "prop:7": 55,
 };
+/** What the character has: a few pieces are too much for the cash */
+const BALANCES: Record<string, number> = { cash: 500, bank: 48250 };
 const STORE_COST: Record<string, number> = { clothing: 0, barber: 40, tattoo: 0, surgeon: 250, wardrobe: 0 };
 
 const pieceLabel = (kind: string, id: number, drawable: number, texture: number) =>
@@ -81,20 +84,35 @@ const GARMENTS: Record<string, string> = {
   "prop:1": "M10 46h8m60 0h8M18 38h24v18H18zm36 0h24v18H54zm-12 6h12",
   "prop:2": "M36 30a6 6 0 1 0 0.1 0m24 0a6 6 0 1 0 0.1 0M36 42v14m24-14v14",
   "prop:6": "M34 34h28v28H34zm6 0V18h16v16m-16 28v16h16V62",
+  // Hair and head overlays share one head each
+  "component:2": "M20 62c-6-30 6-48 28-48s34 18 28 48l-8 6c2-18-4-28-20-28s-22 10-20 28z",
+  overlay: "M24 44c0 24 8 40 24 40s24-16 24-40c-4 10-10 14-24 14s-20-4-24-14z",
   "prop:7": "M18 48c0-8 13-14 30-14s30 6 30 14-13 14-30 14-30-6-30-14z",
 };
 
+const garmentKey = (kind: string, id: number) => (kind === "overlay" ? kind : `${kind}:${id}`);
+const hueOf = (drawable: number, texture: number) => (drawable * 47 + texture * 83) % 360;
+
+/** The fill of garmentUrl as "#rrggbb": the main colour a capture measures */
+function mainColour(drawable: number, texture: number): string {
+  const channel = (n: number) => {
+    const k = (n + hueOf(drawable, texture) / 30) % 12;
+    return Math.round(255 * (0.46 - 0.42 * 0.46 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
 function garmentUrl(kind: string, id: number, drawable: number, texture: number): string {
-  const hue = (drawable * 47 + texture * 83) % 360;
-  const path = GARMENTS[`${kind}:${id}`] ?? GARMENTS["component:11"];
+  const hue = hueOf(drawable, texture);
+  const path = GARMENTS[garmentKey(kind, id)] ?? GARMENTS["component:11"];
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'>` +
     `<path d='${path}' fill='hsl(${hue} 42% 46%)' stroke='hsl(${hue} 40% 26%)' stroke-width='2' stroke-linejoin='round'/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** Drawables without a capture: every 9th, so grids show the number fallback next to images; hair has none */
-const hasImage = (kind: string, id: number, drawable: number) => `${kind}:${id}` in GARMENTS && drawable % 9 !== 4;
+/** Drawables without a capture: every 9th, so walls show the number fallback next to images */
+const hasImage = (kind: string, id: number, drawable: number) => garmentKey(kind, id) in GARMENTS && drawable % 9 !== 4;
 
 export interface Api2Options {
   menu: EditorMenu;
@@ -102,9 +120,11 @@ export interface Api2Options {
   ped: MockPed;
   settings: () => AppearanceSettings;
   onDiscard: () => void;
+  onWear: () => void;
 }
 
-export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2Options): MockHandlers {
+export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear }: Api2Options): MockHandlers {
+  const stage = mockStage();
   let account = accounts[0] ?? "cash";
   const shop = menu in STORE_COST;
   const codes = new Map<string, string>();
@@ -117,7 +137,8 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2O
       if (!shop) return {};
       const lines = menu === "clothing" || menu === "wardrobe" ? changedLines(ped, menu, settings().clothingItems) : [];
       const base = STORE_COST[menu] ?? 0;
-      const quote: Quote = { base, total: base + lines.reduce((sum, line) => sum + line.price, 0), account, accounts, lines };
+      const total = base + lines.reduce((sum, line) => sum + line.price, 0);
+      const quote: Quote = { base, total, account, accounts, short: total > (BALANCES[account] ?? Infinity), lines };
       return quote;
     },
     appearance_set_payment: ({ account: next }) => {
@@ -127,20 +148,21 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2O
     },
     appearance_get_thumbnails: ({ kind, id, from = 0, to }) => {
       const slot = kind === "component" ? settings().components.find((c) => c.component_id === id) : settings().props.find((p) => p.prop_id === id);
-      const count = slot ? slot.drawable.max + 1 : 0;
+      const count = kind === "overlay" ? 34 : slot ? slot.drawable.max + 1 : 0;
       const last = Math.min(count - 1, to ?? from + 199, from + 199);
       const entries = [];
       const prices = [];
       const items = settings().clothingItems;
       for (let drawable = Math.max(0, from); drawable <= last; drawable++) {
         // Like the server: clothing stores price every drawable as a new piece, free pieces cost 0
-        if (menu === "clothing") {
+        if (menu === "clothing" && kind !== "overlay") {
           const free = !!items && clothingPieceStatus(items, { kind, id, drawable, texture: 0 }) === "free";
           prices.push({ drawable, price: free ? 0 : piecePrice(kind, id, drawable) });
         }
         if (!hasImage(kind, id, drawable)) continue;
         const textures = Array.from({ length: Math.min(4, (slot?.texture.max ?? 0) + 1) }, (_, texture) => texture);
-        entries.push({ drawable, url: garmentUrl(kind, id, drawable, 0), textures });
+        const colours = kind === "overlay" ? undefined : Object.fromEntries(textures.map((texture) => [texture, mainColour(drawable, texture)]));
+        entries.push({ drawable, url: garmentUrl(kind, id, drawable, 0), textures, ...(colours && { colours }) });
       }
       return menu === "clothing" ? { entries, count, prices } : { entries, count };
     },
@@ -181,6 +203,15 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard }: Api2O
       ],
     }),
     appearance_share_outfit: () => ({ success: true }),
+    appearance_set_view: ({ shift }) => {
+      stage.setView(shift);
+      return 1;
+    },
+    appearance_show_figures: (request) => stage.showFigures(request),
+    appearance_wear_outfit: () => {
+      onWear();
+      return true;
+    },
     appearance_issue_outfit: ({ id }) => (id.startsWith("job:") ? { success: true } : { success: false, error: "notAllowed" }),
   };
 }

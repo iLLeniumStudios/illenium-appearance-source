@@ -108,4 +108,3 @@ export const useCameraOrbit = ({ turnPed }: CameraOrbitOptions) => {
 
   return { onPointerDown, onPointerMove, onLostPointerCapture, onWheel, onContextMenu };
 };
-

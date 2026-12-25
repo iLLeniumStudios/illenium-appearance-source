@@ -32,9 +32,11 @@ bun run lint     # lint of the UI
 ```
 
 For the dev server, run `bun run start` in `web/`: the mock NUI answers every callback and opens the menu. Query
-parameters pick what it shows: `?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu`, `?mockDraft=1`
+parameters pick what it shows: `?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu|outfits|locker`, `?mockDraft=1`
 (a restored draft), `?mockScene=bright|dark` (a game-like backdrop for screenshots), `?mockLight=day|night`,
-`?mockAccent=<hex>`, `?mockApi=6` (a 6.x resource). Use `bun run build`, not `bun build` (that is Bun's own bundler).
+`?mockAccent=<hex>`, `?mockApi=6` (a 6.x resource), `?mockThumbnails=off` (no pictures),
+`?mockClothingItems=shop|wardrobe|free|off` (clothes as items), `?mockAmount=none|some|many` (outfits and owned pieces),
+`?mockLatency=<ms>` and `?mockFail=<callback>,…` (slow and failing answers). Use `bun run build`, not `bun build` (that is Bun's own bundler).
 
 ## Look and theme
 

@@ -28,6 +28,7 @@ const piece = (
   texture: number,
   count: number,
   worn: boolean,
+  condition?: number,
 ): OwnedClothingPiece => ({
   kind,
   id,
@@ -35,13 +36,16 @@ const piece = (
   texture,
   count,
   worn,
+  ...(condition !== undefined && { condition }),
   label: `${SLOT_NAMES[`${kind}:${id}`] ?? kind} #${drawable}${texture > 0 ? ` (${texture})` : ""}`,
 });
 
 export function mockClothingItems(
   mode: ClothingItemsMode = "shop",
+  amount: "none" | "some" | "many" = "some",
 ): ClothingItemsSettings {
-  return {
+  const few = amount === "some";
+  const settings: ClothingItemsSettings = {
     mode,
     basePrice: mode === "shop" ? 100 : 0,
     prices: [
@@ -68,8 +72,11 @@ export function mockClothingItems(
       ...[1, 5, 6, 7, 8, 9, 10].map((id) => piece("component", id, 15, 0, 0, true)),
       piece("component", 4, 10, 0, 2, false),
       piece("component", 6, 1, 0, 1, false),
-      piece("component", 11, 3, 0, 1, false),
-      piece("component", 11, 4, 1, 1, false),
+      piece("component", 11, 3, 0, 1, false, 82),
+      piece("component", 11, 4, 1, 1, false, 18),
+      ...(few ? [] : Array.from({ length: 18 }, (_, index) => piece("component", 11, 21 + index * 11, index % 4, 1, false, 30 + index * 4))),
+      ...(few ? [] : Array.from({ length: 6 }, (_, index) => piece("component", 4, 12 + index * 9, index % 3, 1, false, 95 - index * 9))),
+      ...(few ? [] : Array.from({ length: 4 }, (_, index) => piece("component", 6, 7 + index * 8, 0, 1, false, 60 + index * 9))),
       piece("prop", 0, 5, 0, 1, false),
       piece("prop", 1, 2, 0, 1, false),
     ],
@@ -86,4 +93,10 @@ export function mockClothingItems(
       { kind: "component", id: 11, all: false, drawables: [0, 15], takeOff: 15 },
     ],
   };
+  // A character without a single item: only what counts as nothing worn is free
+  if (amount === "none") {
+    settings.owned = [];
+    settings.free = settings.free.map((rule) => ({ ...rule, drawables: rule.takeOff === undefined ? [] : [rule.takeOff] }));
+  }
+  return settings;
 }

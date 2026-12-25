@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parentChange } from './HeritagePane';
+import { parentChange } from './FacePanels';
 
 describe('parentChange', () => {
   it('moves the skin parent with the face parent while they are linked', () => {

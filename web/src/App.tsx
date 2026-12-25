@@ -14,7 +14,7 @@ import { resolveTheme } from './theme';
 import { LocalesContext, resolveLocales } from './locales/i18n';
 import en, { type AppLocales } from './locales/en';
 import { useEditor } from './editor/useEditor';
-import { Shell } from './shell/Shell';
+import { Room } from './room/Room';
 import { StudioPanel } from './studio/StudioPanel';
 
 /** This UI's name in appearance_ui_ready (the folder in web/dist) */
@@ -92,12 +92,16 @@ export function App() {
   const loadVisit = useCallback(async () => {
     if (visitId === undefined) return;
     // A newer appearance_display (or appearance_hide) wins over this visit's answers
-    const setLoad = (load: LoadState) => setVisit(current => (current?.id === visitId ? { ...current, load } : current));
+    const setLoad = (load: LoadState) =>
+      setVisit(current => (current?.id === visitId ? { ...current, load } : current));
     setLoad('loading');
     try {
       const settingsRequest = post('appearance_get_settings');
       if (asynchronous) await settingsRequest;
-      const [{ appearanceSettings }, { config, appearanceData }] = await Promise.all([settingsRequest, post('appearance_get_data')]);
+      const [{ appearanceSettings }, { config, appearanceData }] = await Promise.all([
+        settingsRequest,
+        post('appearance_get_data'),
+      ]);
       if (openVisit.current !== visitId) return;
       actions.load({ config, settings: appearanceSettings, data: appearanceData, initial: appearanceData });
       setLoad('ready');
@@ -127,7 +131,7 @@ export function App() {
     <UiProvider theme={appliedTheme} strings={kitStrings} className="ap-root">
       <LocalesContext.Provider value={locales}>
         {visit && (
-          <Shell
+          <Room
             key={visit.id}
             visit={visit}
             editor={visit.load === 'ready' ? editor : undefined}

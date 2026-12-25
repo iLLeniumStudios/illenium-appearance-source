@@ -50,6 +50,9 @@ something a variant does not implement.
 | `cameraLight` | `Config.CameraLight` | Light toggle; initial state in `appearance_display.camera.light` | — (the light itself follows the config; without the toggle it stays on) |
 | `cameraPoses` | `Config.CameraPoses` | Pose selector posting `appearance_set_pose`; initial pose in `appearance_display.camera.pose` | — |
 | `cameraTurnPed` | `Config.CameraTurnPed` (and `Config.EnableOrbitCamera`) | Right-button drag turns the ped: `pedYaw` of `appearance_orbit_camera` | Applies `pedYaw` |
+| `viewShift` | always | Panels beside the ped: `appearance_set_view` | Moves the camera sideways |
+| `outfitFigures` | `Config.OutfitFigures.enabled` | Neighbouring outfits on live figures: `appearance_show_figures` | Puts them up beside the ped |
+| `outfitRooms` | `Config.OutfitsInEditor` | Editor menus `outfits` and `locker`: `appearance_wear_outfit` | Opens outfit and clothing rooms in the editor instead of an ox_lib menu |
 | `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
 | `cart`, `paymentAccounts`, `thumbnailApi`, `clothingNames`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |
 | `studio` | `Config.Thumbnails.studio.command` | The capture studio's staff panel (see [Capture studio](#capture-studio)) | `/appearancestudio` opens the panel (and takes the NUI focus) only when active |
@@ -87,6 +90,7 @@ With `appearance_display.asynchronous` true, request settings first and data aft
 | `appearance_set_camera` | `'default' \| 'head' \| 'body' \| 'bottom' \| 'current'` | `1` | Preset camera; `current` re-applies the active preset (ends a side rotation). A request made during a camera transition is applied when it ends (the latest one wins), so post every request, also for the preset the UI shows as active. |
 | `appearance_rotate_camera` | `'left' \| 'right'` | `1` | Moves the camera to one side of the active preset. |
 | `appearance_orbit_camera` | `{ yaw: number, height: number, zoom: number, pitch?: number, pedYaw?: number }` | `1` | Relative: degrees around the ped, metres up, wheel steps (positive = further), degrees of tilt (positive = from higher up, clamped to about -35°..+65°), degrees to turn the ped (positive = counter-clockwise; only with feature `cameraTurnPed`). Throttle (~30 Hz). Feature `orbitCamera`. |
+| `appearance_set_view` | `{ shift: number }` | `1` | Moves the ped sideways on the screen by a share of its width (-0.15: 15 % to the left), kept through every preset and orbit until the editor closes. Feature `viewShift`. |
 | `appearance_set_light` | `{ enabled: boolean }` | `1` | Key light on the ped for the rest of the visit. Feature `cameraLight`. |
 | `appearance_set_pose` | `{ pose: 'none' \| 'idle' \| 'armsOut' \| 'handsUp' }` | `1` | `none` stands still, `idle` is the character creator's idle loop for the ped's gender. Kept through ped turns and model changes; ends with the visit. Feature `cameraPoses`. |
 | `appearance_turn_around` | — | `1` | Turns the ped 180°. |
@@ -135,6 +139,12 @@ Outfits are applied to the ped like any other change: nothing is stored until `a
 | `appearance_get_outfits` | — | `EditorOutfitList` = `{ outfits: { id, name, source: 'player' \| 'job' \| 'gang' }[], saved: number, max: number }` | Player outfits, then the job / gang outfits the player may wear, for the **current ped model**: fetch again after `appearance_change_model`. `saved` / `max`: player outfits stored (every model) / `Config.MaxOutfits`. Feature `outfitsInEditor`. |
 | `appearance_apply_outfit` | `{ id: string }` | `{ appearanceSettings, appearanceData }` or `false` | Puts the outfit (an id from either list) on the ped: only the clothing sections this menu edits (`componentConfig` / `propConfig`, never the tracker slot), hair and makeup stored with it only when `config.headOverlays`. Replace both like `appearance_change_model` (the clothes toggles are all on again). `false`: unknown id or not allowed in this menu. Features `outfitsInEditor` / `starterOutfits`. |
 | `appearance_save_outfit` | `{ name: string }` (new) or `{ id: string }` (overwrite a `player` outfit) | `SaveOutfitResponse` = `EditorOutfitList & { success: boolean, error?: 'limit' \| 'exists' \| 'invalid' \| 'failed' }` | Saves the clothes the ped **wears now** (read by Lua, never from the request) through the server's outfit validation; hair and makeup come from the stored appearance (`Config.OutfitsIncludeHairAndMakeup`). The answer carries the updated list. Clothes taken off with `appearance_remove_clothes` are missing from the ped, so offer saving only while every clothes toggle is on. Feature `outfitsInEditor`. |
+| `appearance_wear_outfit` | `{ id: string }` | `boolean` | Menus `outfits` and `locker` only: closes the editor and puts the outfit on like the outfit menu does (the server checks it). `false`: unknown or locked. Feature `outfitRooms`. |
+| `appearance_show_figures` | `{ figures: { place: number, id?: string, look?: { components, props } }[] }` | `{ figures: { place, x, y }[] }` | Stand-ins beside the ped wearing listed outfits, or a look the UI holds. `place`: -1 is the next to the left on the screen, 2 the second to the right. Answers where their feet are, as shares of the screen; ask again (same list) once the camera stands still. `[]` sends them away. Feature `outfitFigures`. |
+
+In menu `locker` the list holds the work outfits of one job or gang after `{ id: 'own', source: 'own', name: '' }` (the
+character's saved clothes). Work outfits carry `group`, `grade` and `gradeLabel`; those above the player's grade are
+`locked`: named, without clothes, never worn.
 | `appearance_get_starter_outfits` | — | `{ outfits: EditorOutfit[] }` (`source` `'starter'`) | Outfits admins picked (`/starteroutfits`) for the current ped model; empty unless `config.starterOutfits`. Fetch again after `appearance_change_model`. Feature `starterOutfits`. |
 | `appearance_random_outfit` | — | `{ appearanceSettings, appearanceData }` | Random legs, shoes, undershirt and top, and with a chance a hat and glasses (`Config.RandomOutfit`): only sections open in this menu, blacklist / whitelist respected, the tracker slot untouched; arms follow the top when `Config.AutoArms` is on. Replace both (the clothes toggles are all on again). Feature `randomOutfit`. |
 
@@ -151,6 +161,7 @@ Outfits are applied to the ped like any other change: nothing is stored until `a
 | --- | --- | --- |
 | `appearance_display` | `{ asynchronous: boolean, camera?: { light: boolean, pose: CameraPose }, features?: Partial<Record<UIFeature, boolean>>, api?: 2, menu?: EditorMenu, draft?: { savedAt: number }, light?: 'day' | 'night' }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). `camera`: state of the camera extras at open. `api`, `menu`, `draft`, `light` (game clock at open; an Illume theme with light "auto" follows it): [NUI API 2](#nui-api-2). |
 | `appearance_hide` | `{}` | The menu closed (save or exit). Reset state; the next `appearance_display` starts a new visit. |
+| `appearance_key` | `{ key: string }` | A controller button, as the `KeyboardEvent.key` that does the same (`Config.EditorController`) |
 
 ## NUI API 2
 

@@ -22,6 +22,8 @@ export interface OwnedClothingPiece extends ClothingPiece {
   count: number;
   /** The character wears this piece now (worn pieces are on the ped, not in the inventory) */
   worn: boolean;
+  /** Wear and tear, 0-100 (Config.ClothingItems.wear); absent: as new */
+  condition?: number;
 }
 
 /** Pieces of one slot that never need an item */

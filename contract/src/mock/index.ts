@@ -59,6 +59,10 @@ export interface MockNuiOptions {
   handlers?: MockHandlers;
   /** Artificial response delay in ms */
   latency?: number;
+  /** Callbacks that fail (HTTP 500), as when Lua throws */
+  failing?: string[];
+  /** How many outfits and owned pieces the character has (default "some") */
+  amount?: "none" | "some" | "many";
   /** appearanceSettings.thumbnails the mock answers with (default: placeholder images); null for none */
   thumbnails?: ThumbnailSettings | null;
   /** appearanceSettings.clothingItems while feature clothingItems is negotiated (default: a shop visit); null for none */
@@ -151,9 +155,15 @@ export function mockOptionsFromUrl(search: string, read: (key: string) => string
   }
   const accounts = read("mockAccounts");
   if (accounts) options.accounts = accounts.split(",").filter(Boolean);
+  const amount = read("mockAmount");
+  if (amount === "none" || amount === "some" || amount === "many") options.amount = amount;
+  const latency = Number(read("mockLatency"));
+  if (latency > 0) options.latency = latency;
+  const failing = read("mockFail");
+  if (failing) options.failing = failing.split(",").filter(Boolean);
   const items = read("mockClothingItems");
   if (items === "off") options.clothingItems = null;
-  else if (items) options.clothingItems = mockClothingItems(items as ClothingItemsMode);
+  else if (items) options.clothingItems = mockClothingItems(items as ClothingItemsMode, options.amount);
   return options;
 }
 
@@ -185,6 +195,8 @@ interface DefaultHandlerOptions {
   realistic: boolean;
   theme: IllumeTheme | undefined;
   onDiscardDraft: () => void;
+  onWear: () => void;
+  amount: "none" | "some" | "many";
 }
 
 const defaultHandlers = ({
@@ -197,6 +209,8 @@ const defaultHandlers = ({
   realistic,
   theme,
   onDiscardDraft,
+  onWear,
+  amount,
 }: DefaultHandlerOptions): MockHandlers => {
   const captured = mockData.appearance_get_settings.appearanceSettings;
   const appearanceSettings: AppearanceSettings = {
@@ -260,13 +274,13 @@ const defaultHandlers = ({
       ped.current.tattoos = tattoos;
       return 1;
     },
-    ...editorOutfitHandlers(currentSettings, mockData.appearance_get_data, ped),
+    ...editorOutfitHandlers(currentSettings, mockData.appearance_get_data, ped, menu, amount),
     // After the outfit handlers: each editor opens with its own sections, on the look the visit starts from
     appearance_get_data: () => {
       ped.initial = clone(ped.current);
       return { config: menuConfig(mockData.appearance_get_data.config, menu), appearanceData: clone(ped.current) };
     },
-    ...api2Handlers({ menu, accounts, ped, settings: currentSettings, onDiscard: onDiscardDraft }),
+    ...api2Handlers({ menu, accounts, ped, settings: currentSettings, onDiscard: onDiscardDraft, onWear }),
   };
 };
 
@@ -281,9 +295,11 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
     serverFeatures = [...UI_FEATURES],
     autoDisplay = false,
     latency = 0,
+    failing = [],
+    amount = "some",
     thumbnails = MOCK_THUMBNAILS,
     menu = "creation",
-    clothingItems = mockClothingItems(menu === "wardrobe" ? "wardrobe" : menu === "clothing" ? "shop" : "free"),
+    clothingItems = mockClothingItems(menu === "wardrobe" ? "wardrobe" : menu === "clothing" ? "shop" : "free", amount),
     accounts = ["cash", "bank"],
     api2 = true,
     realistic = true,
@@ -340,6 +356,8 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
       onDiscardDraft: () => {
         draft = undefined;
       },
+      onWear: () => hide(),
+      amount,
     }),
     ...options.handlers,
   };
@@ -365,6 +383,8 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
 
     if (latency > 0)
       await new Promise((resolve) => setTimeout(resolve, latency));
+
+    if (failing.includes(name)) return new Response("mock: set to fail", { status: 500 });
 
     const handler = handlers[name as NuiCallbackName] as
       ((request: unknown) => unknown) | undefined;

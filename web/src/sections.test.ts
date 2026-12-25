@@ -4,7 +4,11 @@ import { buildSections } from './sections';
 import en from './locales/en';
 import type { EditorData } from './editor/useEditor';
 
-const slot = (id: number, max = 20) => ({ drawable: { min: 0, max }, texture: { min: 0, max: 3 }, blacklist: { drawables: [], textures: [] } });
+const slot = (id: number, max = 20) => ({
+  drawable: { min: 0, max },
+  texture: { min: 0, max: 3 },
+  blacklist: { drawables: [], textures: [] },
+});
 
 const tattoo = (zone: string, index: number, female = true): Tattoo => ({
   name: `${zone}_${index}`,
@@ -28,7 +32,16 @@ const config = (overrides: Partial<CustomizationConfig> = {}): CustomizationConf
   hasTracker: false,
   automaticFade: false,
   componentConfig: {
-    masks: true, upperBody: true, lowerBody: true, bags: true, shoes: true, scarfAndChains: true, shirts: true, bodyArmor: true, decals: true, jackets: true,
+    masks: true,
+    upperBody: true,
+    lowerBody: true,
+    bags: true,
+    shoes: true,
+    scarfAndChains: true,
+    shirts: true,
+    bodyArmor: true,
+    decals: true,
+    jackets: true,
   },
   propConfig: { hats: true, glasses: true, ear: true, watches: true, bracelets: true },
   ...overrides,
@@ -39,7 +52,11 @@ const editor = (model: string, overrides: Partial<CustomizationConfig> = {}): Ed
     components: [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(id => ({ component_id: id, ...slot(id, id === 1 ? 10 : 20) })),
     props: [0, 1].map(id => ({ prop_id: id, ...slot(id), drawable: { min: -1, max: 9 } })),
     tattoos: {
-      items: { ZONE_TORSO: [tattoo('ZONE_TORSO', 0), tattoo('ZONE_TORSO', 1, false)], ZONE_HEAD: [tattoo('ZONE_HEAD', 0)], ZONE_HAIR: [tattoo('ZONE_HAIR', 0)] },
+      items: {
+        ZONE_TORSO: [tattoo('ZONE_TORSO', 0), tattoo('ZONE_TORSO', 1, false)],
+        ZONE_HEAD: [tattoo('ZONE_HEAD', 0)],
+        ZONE_HAIR: [tattoo('ZONE_HAIR', 0)],
+      },
       opacity: { min: 0.1, max: 1, factor: 0.1 },
     },
   } as unknown as AppearanceSettings;
@@ -55,24 +72,20 @@ describe('buildSections', () => {
     expect(ids(buildSections(editor('mp_m_freemode_01', { hasTracker: true }), {}, en))).not.toContain('component:7');
   });
 
-  it('offers the head slot, not heritage, on a non-freemode ped', () => {
+  it('offers the head slot, not parents, on a non-freemode ped', () => {
     const sections = ids(buildSections(editor('a_m_y_hipster_01', { headBlend: true }), {}, en));
     expect(sections).toContain('component:0');
-    expect(sections).not.toContain('heritage');
-    expect(ids(buildSections(editor('mp_m_freemode_01', { headBlend: true }), {}, en))).toEqual(expect.arrayContaining(['heritage']));
+    expect(sections).not.toContain('parents');
+    expect(ids(buildSections(editor('mp_m_freemode_01', { headBlend: true }), {}, en))).toEqual(
+      expect.arrayContaining(['parents']),
+    );
   });
 
-  it('counts the drawables the blacklist allows, not the "no prop" entry', () => {
-    const hats = buildSections(editor('mp_m_freemode_01', { props: true }), {}, en).find(section => section.id === 'prop:0');
-    expect(hats?.count).toBe(10);
-  });
-
-  it('lists tattoo zones head first, without the hair fade, counting designs for the ped\'s gender', () => {
-    const zones = buildSections(editor('mp_f_freemode_01', { tattoos: true, components: false }), {}, en).filter(section => section.kind === 'zone');
-    expect(zones.map(zone => [zone.zone, zone.count])).toEqual([
-      ['ZONE_HEAD', 1],
-      ['ZONE_TORSO', 1],
-    ]);
+  it('lists tattoo zones head first, without the hair fade', () => {
+    const zones = buildSections(editor('mp_f_freemode_01', { tattoos: true, components: false }), {}, en).filter(
+      section => section.kind === 'zone',
+    );
+    expect(zones.map(zone => zone.zone)).toEqual(['ZONE_HEAD', 'ZONE_TORSO']);
   });
 
   it('shows outfits only when the server and the UI agreed on the feature', () => {

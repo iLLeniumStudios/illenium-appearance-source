@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeAgo } from './DraftBanner';
+import { timeAgo } from './DraftNotice';
 import en from '../locales/en';
 
 const NOW = 1_800_000_000_000;

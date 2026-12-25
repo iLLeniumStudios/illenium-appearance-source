@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** How clothing and hair lists show: image tiles, or a stepper with a dense list of number chips */
+/** How pieces show: a wall of pictures, or numbers on a tape */
 export type GridMode = 'grid' | 'numbers';
 
 const STORAGE_KEY = 'illenium-appearance:gridMode';
@@ -47,12 +47,4 @@ export function matchesQuery(drawable: number, name: string | undefined, query: 
   if (!name) return false;
   const lower = name.toLowerCase();
   return text.split(/\s+/).every(word => lower.includes(word));
-}
-
-/** The value a typed number jumps to: that exact value when it is in the list, else null */
-export function jumpTarget(input: string, values: readonly number[]): number | null {
-  const text = input.trim().replace(/^#/, '');
-  if (!/^-?\d+$/.test(text)) return null;
-  const value = Number(text);
-  return values.includes(value) ? value : null;
 }

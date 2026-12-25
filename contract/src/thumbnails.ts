@@ -3,6 +3,9 @@
 
 export type ThumbnailKind = "component" | "prop";
 
+/** What the thumbnail API has images of: clothing, hair (component 2) and head overlays (`id` 0-12, `drawable` = style) */
+export type ThumbnailSlotKind = ThumbnailKind | "overlay";
+
 /**
  * URL templates for the current ped. Lua already substituted `{resource}`, `{gender}` and `{type}`; the UI substitutes
  * `{id}` (component / prop id), `{drawable}`, `{texture}` and `{textureSuffix}` (`""` for texture 0, else `_<texture>`).

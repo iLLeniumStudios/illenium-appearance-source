@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jumpTarget, matchesQuery, resolveGridMode } from './gridMode';
+import { matchesQuery, resolveGridMode } from './gridMode';
 
 describe('resolveGridMode', () => {
   it('shows numbers when the server has no images, images when it has', () => {
@@ -24,21 +24,5 @@ describe('matchesQuery', () => {
   it('never matches a word against a piece without a name (add-ons)', () => {
     expect(matchesQuery(7, undefined, 'hoodie')).toBe(false);
     expect(matchesQuery(7, undefined, '  ')).toBe(true);
-  });
-});
-
-describe('jumpTarget', () => {
-  const values = [-1, 0, 1, 2, 12, 120];
-
-  it('jumps to exactly the typed number, not to one containing it', () => {
-    expect(jumpTarget('12', values)).toBe(12);
-    expect(jumpTarget('#120', values)).toBe(120);
-    expect(jumpTarget('-1', values)).toBe(-1);
-  });
-
-  it('refuses numbers that are not in the list and anything that is not a number', () => {
-    expect(jumpTarget('11', values)).toBeNull();
-    expect(jumpTarget('1a', values)).toBeNull();
-    expect(jumpTarget('', values)).toBeNull();
   });
 });
