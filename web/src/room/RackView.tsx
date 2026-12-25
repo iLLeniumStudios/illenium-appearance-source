@@ -8,8 +8,16 @@ import { IconGrid, IconNumbers, IconStar } from '../icons';
 import { fmt, useLocales } from '../locales/i18n';
 import { useRoom, useRoomKeys } from './context';
 import { Dye, hasDye } from './Dye';
-import { usePacedPick, useStable, useStageWidth, useStandAt, useTyped } from './hooks';
-import { EDGE, FREE_LEFT, HEIGHT, panelWidth } from './layout';
+import {
+  useInterfaceScale,
+  usePacedPick,
+  useStable,
+  useStageHeight,
+  useStageWidth,
+  useStandAt,
+  useTyped,
+} from './hooks';
+import { EDGE, FREE_LEFT, panelHeight, panelWidth } from './layout';
 import { Face, Note, OwnedMark, Quiet } from './parts';
 import { priceText } from './prices';
 import { NOTHING, type Rack } from './rack';
@@ -21,6 +29,8 @@ const AHEAD = 20;
 const TILE = 172;
 /** Below this the sliders of a dye stand under its palettes */
 const NARROW = 800;
+/** Below this the palettes stand under each other too */
+const VERY_NARROW = 560;
 
 /** One part of the body: a wall of pictures or the numbers on a tape, whichever the server and the player have */
 export function RackView({ rack }: { rack: Rack }) {
@@ -28,9 +38,10 @@ export function RackView({ rack }: { rack: Rack }) {
   const { editor, thumbnails, quote, has } = useRoom();
   useSyncExternalStore(thumbnails.subscribe, thumbnails.getVersion);
   const width = useStageWidth();
+  const stageHeight = useStageHeight();
   const { mode, setMode } = useGridMode(thumbnails.enabled);
   const pictures = thumbnails.enabled && mode === 'grid';
-  const panel = panelWidth(width);
+  const panel = panelWidth(width, useInterfaceScale());
   const columns = Math.max(4, Math.floor(panel / TILE));
   useStandAt(pictures ? (FREE_LEFT + width - EDGE - panel) / 2 : width / 2);
 
@@ -274,6 +285,7 @@ export function RackView({ rack }: { rack: Rack }) {
           owned={rack.owned}
           initial={rack.initial}
           width={width}
+          height={stageHeight}
           label={rack.label}
           describe={describe}
         >
@@ -290,8 +302,8 @@ export function RackView({ rack }: { rack: Rack }) {
     );
   }
 
-  const dyeHeight = !dye ? 0 : rack.dyes.length === 0 ? 96 : panel < NARROW ? 234 : 164;
-  const height = HEIGHT - 68 - (groups ? 56 : 0) - 146 - dyeHeight;
+  const dyeHeight = !dye ? 0 : rack.dyes.length === 0 ? 96 : panel < VERY_NARROW ? 372 : panel < NARROW ? 234 : 164;
+  const height = panelHeight(stageHeight) - 68 - (groups ? 56 : 0) - 146 - dyeHeight;
   return (
     <section className="rm-shopwall" style={{ width: panel }} aria-label={rack.label}>
       <div className="rm-shopwall__top">

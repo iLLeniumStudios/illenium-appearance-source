@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { documentZoom, screenScale } from '@illume';
+import { documentZoom, REFERENCE_HEIGHT, screenScale } from '@illume';
 import { send } from '../nui';
 import { useRoom } from './context';
 
@@ -8,11 +8,24 @@ const onResize = (listener: () => void) => {
   return () => window.removeEventListener('resize', listener);
 };
 
-/** Width of the screen in the kit's 1080-high pixels: 1440 on 4:3, 1920, 2560 on ultrawide */
+/** Width of the screen in the page's pixels: 1440 on 4:3, 1920, 2560 on ultrawide; more with a smaller interface */
 export const useStageWidth = (): number =>
-  useSyncExternalStore(onResize, () => Math.round(window.innerWidth / screenScale(window.innerHeight)));
+  useSyncExternalStore(onResize, () => Math.round(window.innerWidth / documentZoom()));
 
-/** A pointer's x in the kit's 1080-high pixels */
+const interfaceScale = (): number => documentZoom() / screenScale(window.innerHeight);
+
+/** Size of the interface (theme `scale`): the page's pixels against the 1080-high ones the game is laid out in */
+export const useInterfaceScale = (): number => useSyncExternalStore(onResize, interfaceScale);
+
+/** Height of the screen in the page's pixels: 1080, more with a smaller interface */
+export const useStageHeight = (): number =>
+  useSyncExternalStore(onResize, () => {
+    const lines = window.innerHeight / screenScale(window.innerHeight);
+    // The zoom is rounded, so a screen of 1080 lines comes out up to one line off
+    return Math.round((Math.abs(lines - REFERENCE_HEIGHT) < 1 ? REFERENCE_HEIGHT : lines) / interfaceScale());
+  });
+
+/** A pointer's x in the page's pixels */
 export const stageX = (event: { clientX: number }): number => event.clientX / documentZoom();
 
 export const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -162,7 +175,7 @@ export function useStable(values: readonly number[]): readonly number[] {
   return values;
 }
 
-/** Puts the ped in the free part of the screen (feature viewShift): `x` in the kit's 1080-high pixels */
+/** Puts the ped in the free part of the screen (feature viewShift): `x` in the page's pixels */
 export function useStandAt(x: number): void {
   const { has } = useRoom();
   const width = useStageWidth();

@@ -28,6 +28,10 @@
   --il-zoom: 1;
   --il-vw: calc(1vw / var(--il-zoom));
   --il-vh: calc(1vh / var(--il-zoom));
+  /* The same for the size of a window: it shrinks with the interface size (theme.scale) and never outgrows the screen. */
+  --il-scale: 1;
+  --il-win-vw: calc(var(--il-vw) * min(var(--il-scale), 1));
+  --il-win-vh: calc(var(--il-vh) * min(var(--il-scale), 1));
 }
 
 @layer illenium {
@@ -118,10 +122,12 @@
     --il-font: "Barlow", "Segoe UI", system-ui, sans-serif;
     --il-font-display: "Barlow Semi Condensed", "Barlow", sans-serif;
     --il-font-mono: "JetBrains Mono", Consolas, monospace;
-    --il-fs-2xs: calc(11px * var(--il-font-scale, 1));
-    --il-fs-xs: calc(12px * var(--il-font-scale, 1));
-    --il-fs-sm: calc(13px * var(--il-font-scale, 1));
-    --il-fs-md: calc(14.5px * var(--il-font-scale, 1));
+    /* A smaller interface (theme.scale) keeps small text readable: none gets smaller than 10.5px at a scale of 1. */
+    --il-fs-floor: min(calc(10.5px * var(--il-font-scale, 1) / var(--il-scale)), 16.5px);
+    --il-fs-2xs: max(calc(11px * var(--il-font-scale, 1)), var(--il-fs-floor));
+    --il-fs-xs: max(calc(12px * var(--il-font-scale, 1)), var(--il-fs-floor));
+    --il-fs-sm: max(calc(13px * var(--il-font-scale, 1)), var(--il-fs-floor));
+    --il-fs-md: max(calc(14.5px * var(--il-font-scale, 1)), var(--il-fs-floor));
     --il-fs-lg: calc(17px * var(--il-font-scale, 1));
     --il-fs-xl: calc(20px * var(--il-font-scale, 1));
     --il-fs-2xl: calc(28px * var(--il-font-scale, 1));

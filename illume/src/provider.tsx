@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { cx } from "./components/cx";
 import { ConfirmProvider } from "./components/Dialog";
 import { ToastProvider } from "./components/Toast";
@@ -7,7 +7,7 @@ import { fetchNui } from "./nui/bridge";
 import { useNuiEvent } from "./nui/hooks";
 import type { BaseNui } from "./protocol";
 import { resolveLight, THEME_DEFAULTS, type UiTheme } from "./theme/defaults";
-import { applyScreenScale } from "./screen";
+import { applyScreenScale, setInterfaceScale } from "./screen";
 import { normalizeTheme, themeVars } from "./theme/tokens";
 
 export interface UiProviderProps {
@@ -18,15 +18,16 @@ export interface UiProviderProps {
   theme?: Partial<UiTheme>;
   className?: string;
   /**
-   * Scale the page with the screen (default true): the kit is sized in CSS pixels for 1080p, so taller screens zoom
-   * the whole document (`zoom` on <html>, see {@link applyScreenScale}). Pages that place things by viewport units
+   * Scale the page with the screen and `theme.scale` (default true): the kit is sized in CSS pixels for 1080p, so the
+   * whole document is zoomed (`zoom` on <html>, see {@link applyScreenScale}). Pages that place things by viewport units
    * themselves (the HUD) turn it off.
    */
   scaleToScreen?: boolean;
 }
 
-function useScreenScale(enabled: boolean): void {
-  useEffect(() => (enabled ? applyScreenScale() : undefined), [enabled]);
+function useScreenScale(enabled: boolean, scale: number): void {
+  useLayoutEffect(() => (enabled ? applyScreenScale() : undefined), [enabled]);
+  useLayoutEffect(() => setInterfaceScale(scale), [scale]);
 }
 
 /**
@@ -35,7 +36,6 @@ function useScreenScale(enabled: boolean): void {
  * follows the `theme` messages the client pushes on live changes.
  */
 export function UiProvider({ children, strings, theme: fixed, className, scaleToScreen = true }: UiProviderProps) {
-  useScreenScale(scaleToScreen);
   const [received, setReceived] = useState<UiTheme>(THEME_DEFAULTS);
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
   const controlled = fixed !== undefined;
@@ -57,6 +57,7 @@ export function UiProvider({ children, strings, theme: fixed, className, scaleTo
   }, [controlled]);
 
   const theme = controlled ? normalizeTheme({ ...THEME_DEFAULTS, ...fixed }) : received;
+  useScreenScale(scaleToScreen, theme.scale);
   const style = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
   const value = useMemo<UiContextValue>(() => ({ theme, strings: { ...DEFAULT_STRINGS, ...strings }, portal }), [theme, strings, portal]);
 

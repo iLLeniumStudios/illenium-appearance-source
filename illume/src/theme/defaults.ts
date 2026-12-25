@@ -17,6 +17,7 @@ export type ThemeDensity = (typeof THEME_DENSITIES)[number];
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 export const RADIUS_RANGE = { min: 0, max: 8 } as const;
+export const SCALE_RANGE = { min: 0.6, max: 1.3 } as const;
 export const FONT_SCALE_RANGE = { min: 0.8, max: 1.5 } as const;
 export const PANEL_OPACITY_RANGE = { min: 0.5, max: 1 } as const;
 
@@ -31,6 +32,8 @@ export interface UiTheme {
   readonly accent: string;
   /** Corner radius of windows in px (controls derive smaller radii). */
   readonly radius: number;
+  /** Size of the whole interface, on top of the size of the screen. */
+  readonly scale: number;
   /** Multiplier of every font size. */
   readonly fontScale: number;
   /** Spacing scale of panels, lists and controls. */
@@ -46,6 +49,7 @@ export const THEME_DEFAULTS: UiTheme = {
   light: "auto",
   accent: "#9d86ff",
   radius: 4,
+  scale: 1,
   fontScale: 1,
   density: "comfortable",
   panelOpacity: 0.7,

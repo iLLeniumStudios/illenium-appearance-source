@@ -2,7 +2,7 @@
  * illenium-appearance on Illume (illume/: the illenium design kit). The fitting room, and the layout of the capture
  * studio. Colours, fonts and radii of the panels come from the kit's tokens (--il-*), so a theme swap restyles them;
  * objects (paper tags, the tape, the wardrobe) keep the colours of their material. Sizes are authored for 1080p: the
- * kit zooms the document with the screen height. Chromium 103: no nesting, :has(), color-mix().
+ * kit zooms the document with the screen height and the theme's scale. Chromium 103: no nesting, :has(), color-mix().
  */
 
 /* ---- Fitting room ---- */
@@ -285,7 +285,8 @@
   display: flex;
   flex-direction: column;
   width: 316px;
-  max-height: 984px;
+  /* 95, not 96: the rounded zoom makes a screen of 1080 lines up to one line lower */
+  max-height: min(984px, calc(100 * var(--il-vh) - 95px));
   padding-top: 18px;
   border-radius: 4px;
   background: var(--rm-face);
@@ -632,7 +633,7 @@
   position: absolute;
   right: 3px;
   bottom: 2px;
-  font: 600 11px / 1 var(--il-font-mono);
+  font: 600 max(11px, var(--il-fs-floor)) / 1 var(--il-font-mono);
 }
 
 /* ---- Numbers: tag and tape measure ---- */
@@ -1341,7 +1342,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: 984px;
+  max-height: min(984px, calc(100 * var(--il-vh) - 95px));
   padding: 20px;
   border-radius: 4px;
   background: var(--rm-face);
@@ -1764,7 +1765,6 @@
 .rm-pickbar {
   position: absolute;
   right: 48px;
-  bottom: 48px;
   z-index: 12;
   display: flex;
   align-items: center;
@@ -1794,7 +1794,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 290px;
+  max-width: min(290px, calc(290px / var(--il-scale)));
   padding: 9px 15px 8px;
   border-radius: 3px;
   background: var(--rm-face);

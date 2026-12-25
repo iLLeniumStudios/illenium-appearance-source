@@ -49,3 +49,15 @@ it('an open question closes with the editor (death, logout, a script)', async ()
   await tell({ type: 'appearance_hide', payload: {} });
   expect(document.querySelector('.il-dialog-backdrop')).toBeNull();
 });
+
+it('the interface follows the size Lua tells, also while the menu is open', async () => {
+  const seen = () => Number(document.documentElement.style.zoom) / (window.innerHeight / 1080);
+  await act(async () => root.render(<App />));
+  await tell({ type: 'appearance_display', payload: {} });
+  expect(seen()).toBeCloseTo(1, 2);
+  await tell({ type: 'appearance_scale', payload: { scale: 0.8 } });
+  expect(seen()).toBeCloseTo(0.8, 2);
+  // Out of range: the normal size
+  await tell({ type: 'appearance_scale', payload: { scale: 9 } });
+  expect(seen()).toBeCloseTo(1, 2);
+});

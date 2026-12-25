@@ -10,6 +10,7 @@
 //   ?mockAccounts=cash,bank   accounts the quote offers
 //   ?mockAmount=none|some|many   outfits and owned pieces the character has
 //   ?mockLatency=400     every answer takes this long (ms); ?mockFail=<callback>,<callback>   these fail
+//   ?mockScale=0.8       size of the interface (0.6-1.3)
 //   ?mockScene=bright|dark    backdrop for screenshots; ?mockLight=day|night and ?mockAccent=<hex> set the Illume theme
 // sessionStorage "illenium-appearance:mock:getUiAnswers" counts the appearance_get_ui requests answered in this tab.
 import { installMockNui, mockOptionsFromUrl } from "./index";
@@ -18,7 +19,7 @@ const STORAGE_PREFIX = "illenium-appearance:mock:";
 const ANSWERS_KEY = STORAGE_PREFIX + "getUiAnswers";
 const KEYS = [
   "mockVariant", "mockDisplay", "mockGetUi", "mockClothingItems", "mockMenu", "mockDraft", "mockApi", "mockAccounts",
-  "mockAmount", "mockLatency", "mockFail", "mockThumbnails", "mockScene", "mockLight", "mockAccent", "mockRealistic",
+  "mockAmount", "mockLatency", "mockFail", "mockThumbnails", "mockScene", "mockLight", "mockAccent", "mockScale", "mockRealistic",
 ];
 const params = new URLSearchParams(window.location.search);
 

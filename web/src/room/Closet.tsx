@@ -6,8 +6,8 @@ import type { EditorData } from '../editor/useEditor';
 import { fmt, useLocales } from '../locales/i18n';
 import type { Section } from '../sections';
 import { useRoom, useRoomKeys } from './context';
-import { useStageWidth, useStandAt } from './hooks';
-import { EDGE, FREE_LEFT, panelWidth } from './layout';
+import { useInterfaceScale, useStageHeight, useStageWidth, useStandAt } from './hooks';
+import { EDGE, FREE_LEFT, panelHeight, panelWidth } from './layout';
 import { Act, Face, Hanger, Note } from './parts';
 import { takeOffDrawable } from './rack';
 
@@ -28,6 +28,10 @@ const ROWS: readonly { id: string; slots: readonly SlotRef[]; hangs: boolean; he
   { id: 'legs', slots: [component(4)], hangs: true, height: 262 },
   { id: 'floor', slots: [component(6), component(5)], hangs: false, height: 134 },
 ];
+
+/** All rows and the top board */
+const CLOSET_HEIGHT = 18 + ROWS.reduce((sum, row) => sum + row.height, 0);
+const PICKBAR_HEIGHT = 84;
 
 /** Below this a piece shows that it is nearly worn out */
 const WORN_OUT = 30;
@@ -85,7 +89,12 @@ export function Closet({ section, sections, items, onOpen }: ClosetProps) {
   const { editor, actions, thumbnails } = useRoom();
   useSyncExternalStore(thumbnails.subscribe, thumbnails.getVersion);
   const width = useStageWidth();
-  const wide = panelWidth(width);
+  const wide = panelWidth(width, useInterfaceScale());
+  const high = panelHeight(useStageHeight());
+  // A larger interface: the wardrobe slides up and down above the bar with the chosen piece
+  const room = high - PICKBAR_HEIGHT - 16;
+  const cut = room < CLOSET_HEIGHT;
+  const box = useRef<HTMLElement>(null);
   useStandAt((FREE_LEFT + width - EDGE - wide) / 2);
   const [focus, setFocus] = useState<string>();
 
@@ -131,18 +140,23 @@ export function Closet({ section, sections, items, onOpen }: ClosetProps) {
     const drawable = takeOffDrawable(items, section.slot);
     if (drawable !== undefined) void actions.changeSlot(section.slot, { drawable, texture: 0 });
   };
+  const goTo = (piece: KeptPiece) => {
+    setFocus(piece.key);
+    if (cut)
+      box.current?.children[rows.findIndex(row => row.list.includes(piece))]?.scrollIntoView({ block: 'nearest' });
+  };
   const walk = (dx: number, dy: number) => {
     if (filled.length === 0) return;
     const y = filled.findIndex(row => row.list.some(piece => piece.key === focus));
     if (y < 0) {
       // Start where the body list is
       const start = filled.find(row => row.slots.some(slot => slotKey(slot) === slotKey(section.slot))) ?? filled[0];
-      setFocus(start.list[0].key);
+      goTo(start.list[0]);
       return;
     }
     const x = filled[y].list.findIndex(piece => piece.key === focus);
     const { list } = filled[Math.max(0, Math.min(filled.length - 1, y + dy))];
-    setFocus(list[Math.max(0, Math.min(list.length - 1, x + dx))].key);
+    goTo(list[Math.max(0, Math.min(list.length - 1, x + dx))]);
   };
 
   useRoomKeys(event => {
@@ -159,7 +173,12 @@ export function Closet({ section, sections, items, onOpen }: ClosetProps) {
 
   return (
     <>
-      <section className="rm-closet" style={{ width: wide }} aria-label={ui.menus.wardrobe}>
+      <section
+        className={cx('rm-closet', cut && 'rm-scroll')}
+        style={cut ? { width: wide, maxHeight: room, overflow: 'hidden auto' } : { width: wide }}
+        aria-label={ui.menus.wardrobe}
+        ref={box}
+      >
         {rows.map(row => (
           <Row
             key={row.id}
@@ -174,7 +193,7 @@ export function Closet({ section, sections, items, onOpen }: ClosetProps) {
         {filled.length === 0 && <Note>{ui.room.emptyWardrobe}</Note>}
       </section>
       {picked && (
-        <div className="rm-pickbar" style={{ width: wide }}>
+        <div className="rm-pickbar" style={{ width: wide, top: EDGE + high - PICKBAR_HEIGHT }}>
           <b className="rm-twolines">{titleOf(picked)}</b>
           {picked.condition !== undefined && <Meter value={picked.condition} />}
           <Act hotkey="Space" onClick={() => wear(picked)}>

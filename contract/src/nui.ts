@@ -243,6 +243,8 @@ export interface DisplayPayload {
 export interface NuiMessages extends StudioMessages {
   appearance_display: DisplayPayload;
   appearance_hide: Empty;
+  /** The size of the interface changed (`ThemeConfiguration.scale`), also while an editor is open */
+  appearance_scale: { scale: number };
   /** A controller button, as the key that does the same (Config.EditorController) */
   appearance_key: { key: string };
 }

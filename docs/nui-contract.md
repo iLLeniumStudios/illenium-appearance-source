@@ -77,7 +77,7 @@ Requests and responses below are JSON. `—` means the request body is `{}` and 
 | `appearance_get_ui` | — | `{ variant: string }` | Loader only. Resets the variant's ready state (the page reloaded). |
 | `appearance_ui_ready` | `{ variant: string, version: string, features: UIFeature[] }` | `1` | Call once after the message handlers are registered. Unknown feature names are ignored. |
 | `appearance_get_locales` | — | `Locales` | UI strings for the server's `illenium-appearance:locale` convar, English-merged. Retry on failure; fall back to bundled English. |
-| `get_theme_configuration` | — | `{ currentTheme: string, themes: Theme[] }` | `Config.Theme` from `shared/theme.lua`. The 2.x UI reads the active theme's optional `illume` table (`IllumeTheme`: accent, light, radius, fontScale, density, panelOpacity, animations); README "Look and theme". |
+| `get_theme_configuration` | — | `{ currentTheme: string, themes: Theme[], scale?: number }` | `Config.Theme` from `shared/theme.lua`. The 2.x UI reads the active theme's optional `illume` table (`IllumeTheme`: accent, light, radius, scale, fontScale, density, panelOpacity, animations); README "Look and theme". `scale`: size of the interface for this player (0.6-1.3), the one to use; `appearance_scale` tells a change. |
 | `appearance_get_settings` | — | `{ appearanceSettings: AppearanceSettings }` | Ranges, blacklists, ped list, tattoos, clothing groups for the current ped and player. Call after `appearance_display`. |
 | `appearance_get_data` | — | `{ config: CustomizationConfig, appearanceData: PedAppearance }` | Menu sections to show for this visit (`config`) and the current appearance. Lua waits 250 ms before answering. |
 
@@ -161,6 +161,7 @@ character's saved clothes). Work outfits carry `group`, `grade` and `gradeLabel`
 | --- | --- | --- |
 | `appearance_display` | `{ asynchronous: boolean, camera?: { light: boolean, pose: CameraPose }, features?: Partial<Record<UIFeature, boolean>>, api?: 2, menu?: EditorMenu, draft?: { savedAt: number }, light?: 'day' | 'night' }` | Open the menu: NUI focus is on. Fetch settings and data, then render. Never stay invisible while holding focus (e.g. fall back to English locales). `camera`: state of the camera extras at open. `api`, `menu`, `draft`, `light` (game clock at open; an Illume theme with light "auto" follows it): [NUI API 2](#nui-api-2). |
 | `appearance_hide` | `{}` | The menu closed (save or exit). Reset state; the next `appearance_display` starts a new visit. |
+| `appearance_scale` | `{ scale: number }` | The size of the interface changed (`get_theme_configuration`'s `scale`), also while a menu is open. |
 | `appearance_key` | `{ key: string }` | A controller button, as the `KeyboardEvent.key` that does the same (`Config.EditorController`) |
 
 ## NUI API 2

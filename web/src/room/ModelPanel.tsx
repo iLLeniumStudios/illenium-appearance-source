@@ -3,7 +3,8 @@ import { cx } from '@illume';
 import { FREEMODE_FEMALE, FREEMODE_MALE } from '../editor/appearance';
 import { fmt, useLocales } from '../locales/i18n';
 import { useRoom, useRoomKeys } from './context';
-import { HEIGHT } from './layout';
+import { useStageHeight } from './hooks';
+import { panelHeight } from './layout';
 import { Note } from './parts';
 import { Lookup } from './RackView';
 import { useStandBesidePanel } from './Panel';
@@ -19,6 +20,7 @@ export function ModelPanel({ title }: { title: string }) {
   const [search, setSearch] = useState('');
   const field = useRef<HTMLInputElement>(null);
   useStandBesidePanel();
+  const height = panelHeight(useStageHeight());
   const models = editor.settings.ped.model.items;
   const current = editor.data.model;
   const list = useMemo(() => {
@@ -78,7 +80,7 @@ export function ModelPanel({ title }: { title: string }) {
         <Wall
           list={list}
           width={WIDTH - 40}
-          height={HEIGHT - 190}
+          height={height - 190}
           columns={1}
           ratio={ROW / (WIDTH - 40)}
           focus={cursor}

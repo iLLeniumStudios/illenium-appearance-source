@@ -6,8 +6,8 @@ import { fmt, useLocales } from '../locales/i18n';
 import { tattooHashKey } from '../sections';
 import { Range } from '../ui/Range';
 import { useRoom, useRoomKeys } from './context';
-import { useAction } from './hooks';
-import { HEIGHT } from './layout';
+import { useAction, useStageHeight } from './hooks';
+import { panelHeight } from './layout';
 import { useStandBesidePanel } from './Panel';
 import { Act, IconCross, Note, Quiet } from './parts';
 import { Lookup } from './RackView';
@@ -26,6 +26,7 @@ export function TattooPanel({ title, zone }: { title: string; zone: string }) {
   const { busy, run } = useAction();
   const field = useRef<HTMLInputElement>(null);
   useStandBesidePanel();
+  const height = panelHeight(useStageHeight()) - 320;
   const hash = tattooHashKey(editor.data.model);
   const items = editor.settings.tattoos.items[zone];
   const designs = useMemo(() => (items ?? []).filter(tattoo => tattoo[hash] !== ''), [items, hash]);
@@ -96,7 +97,7 @@ export function TattooPanel({ title, zone }: { title: string; zone: string }) {
         onQuery={setSearch}
         onEnter={() => choose(designs[list[0]])}
       />
-      <div style={{ height: HEIGHT - 320 }}>
+      <div style={{ height }}>
         {list.length === 0 ? (
           <Note action={search.trim() !== '' && <Quiet onClick={() => setSearch('')}>{ui.room.showAll}</Quiet>}>
             {search.trim() !== '' ? fmt(ui.grid.noResults, `"${search.trim()}"`) : ui.tattoos.empty}
@@ -105,7 +106,7 @@ export function TattooPanel({ title, zone }: { title: string; zone: string }) {
           <Wall
             list={list}
             width={WIDTH - 40}
-            height={HEIGHT - 320}
+            height={height}
             columns={1}
             ratio={ROW / (WIDTH - 40)}
             focus={position}

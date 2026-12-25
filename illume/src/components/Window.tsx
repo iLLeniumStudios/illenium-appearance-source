@@ -16,7 +16,7 @@ export interface WindowProps extends Omit<HTMLAttributes<HTMLElement>, "title"> 
   onClose?: () => void;
   /** Width in px (or any CSS length). Default 560. */
   width?: number | string;
-  /** Max body height before it scrolls. Default 70% of the screen height (`--il-vh`, zoom-safe). */
+  /** Max body height before it scrolls. Default 70% of the screen height, less with a smaller interface (`--il-win-vh`). */
   maxHeight?: number | string;
   /** Where the window sits on screen. Default center. */
   placement?: "center" | "left" | "right";
@@ -45,7 +45,7 @@ export function Window({
   footer,
   onClose,
   width = 560,
-  maxHeight = "calc(70 * var(--il-vh))",
+  maxHeight = "calc(70 * var(--il-win-vh))",
   placement = "center",
   layer = true,
   trapFocus = layer,

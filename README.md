@@ -34,7 +34,7 @@ bun run lint     # lint of the UI
 For the dev server, run `bun run start` in `web/`: the mock NUI answers every callback and opens the menu. Query
 parameters pick what it shows: `?mockMenu=creation|clothing|barber|tattoo|surgeon|wardrobe|pedMenu|outfits|locker`, `?mockDraft=1`
 (a restored draft), `?mockScene=bright|dark` (a game-like backdrop for screenshots), `?mockLight=day|night`,
-`?mockAccent=<hex>`, `?mockApi=6` (a 6.x resource), `?mockThumbnails=off` (no pictures),
+`?mockAccent=<hex>`, `?mockScale=0.8` (size of the interface), `?mockApi=6` (a 6.x resource), `?mockThumbnails=off` (no pictures),
 `?mockClothingItems=shop|wardrobe|free|off` (clothes as items), `?mockAmount=none|some|many` (outfits and owned pieces),
 `?mockLatency=<ms>` and `?mockFail=<callback>,…` (slow and failing answers). Use `bun run build`, not `bun build` (that is Bun's own bundler).
 
@@ -58,6 +58,7 @@ Config.Theme = {
                 accent = "#9d86ff",     -- neon accent, #rrggbb (default violet)
                 light = "auto",         -- "day" raises the plates for bright scenes, "night", or "auto" (game clock)
                 radius = 4,             -- window corner radius, 0-8 px
+                scale = 1,              -- size of the whole interface, 0.6-1.3
                 fontScale = 1,          -- 0.8-1.5
                 density = "comfortable", -- "compact" | "comfortable" | "spacious"
                 panelOpacity = 0.7,     -- window face opacity, 0.5-1
@@ -69,6 +70,9 @@ Config.Theme = {
 ```
 
 The 6.x theme keys (`primaryBackground`, `fontFamily`, ...) only style older UIs.
+
+On a server with illenium-framework the resource sends the framework's interface size (`ui.scale`, or the player's own)
+instead of `scale`, also while the menu is open.
 
 ### Syncing Illume
 
@@ -82,7 +86,8 @@ bun run sync-illume -- --check            # exit 1 when illume/ differs from the
 
 It copies `src/` (minus the framework-only `src/client` and `src/tunables.ts`) and `locales/en.json`, refuses kit files
 that import a private `@illenium/*` package, and records the upstream commit in `illume/SOURCE`. `illume/LICENSE`
-and `illume/package.json` belong to this repository. Rebuild and smoke test after a sync.
+and `illume/package.json` belong to this repository. Rebuild and smoke test after a sync. The interface size
+(`src/screen.ts`, `theme.scale`) was taken over by hand, with 1 as its default where the framework has 0.8: keep that.
 
 ## Adding a UI variant
 

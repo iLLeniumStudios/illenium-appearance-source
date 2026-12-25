@@ -47,6 +47,8 @@ export interface Visit {
 export function App() {
   const [locales, setLocales] = useState<AppLocales>(en);
   const [theme, setTheme] = useState<UiTheme>(THEME_DEFAULTS);
+  // Told while the page runs (appearance_scale): newer than the one in the theme configuration
+  const [scale, setScale] = useState<number>();
   const [visit, setVisit] = useState<Visit>();
   // The capture studio's staff panel (studio_open / studio_hide); a new object on every open
   const [studio, setStudio] = useState<StudioOpenPayload>();
@@ -66,6 +68,8 @@ export function App() {
           openVisit.current = 0;
           setVisit(undefined);
           actions.load(undefined);
+        } else if (message.type === 'appearance_scale') {
+          setScale(message.payload.scale);
         } else if (message.type === 'studio_open') {
           setStudio({ ...message.payload });
         } else if (message.type === 'studio_hide') {
@@ -118,8 +122,12 @@ export function App() {
   // `light: "auto"` follows the game clock Lua reports at open (appearance_display.light); a fixed light stays
   const sceneLight = visit?.display.light;
   const appliedTheme = useMemo<UiTheme>(
-    () => (theme.light === 'auto' && sceneLight ? { ...theme, light: sceneLight } : theme),
-    [theme, sceneLight],
+    () => ({
+      ...theme,
+      light: theme.light === 'auto' && sceneLight ? sceneLight : theme.light,
+      scale: scale ?? theme.scale,
+    }),
+    [theme, sceneLight, scale],
   );
 
   const kitStrings = useMemo<Partial<UiStrings>>(

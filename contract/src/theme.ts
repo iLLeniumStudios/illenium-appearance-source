@@ -27,6 +27,8 @@ export interface IllumeTheme {
   light?: "auto" | "day" | "night";
   /** Window corner radius in px (0-8); controls derive smaller radii */
   radius?: number;
+  /** Size of the whole interface (0.6-1.3), on top of the size of the screen; `ThemeConfiguration.scale` wins over it */
+  scale?: number;
   /** Multiplier of every font size (0.8-1.5) */
   fontScale?: number;
   density?: "compact" | "comfortable" | "spacious";
@@ -39,4 +41,9 @@ export interface IllumeTheme {
 export interface ThemeConfiguration {
   currentTheme: string;
   themes: Theme[];
+  /**
+   * Size of the interface for this player: their own or the server's on a server with illenium-framework, else the active
+   * theme's `illume.scale`. Message `appearance_scale` tells a change; absent from older resources
+   */
+  scale?: number;
 }

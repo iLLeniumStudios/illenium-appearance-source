@@ -79,6 +79,8 @@ export interface MockNuiOptions {
   realistic?: boolean;
   /** Illume theme get_theme_configuration answers with (the active theme's `illume` table) */
   theme?: IllumeTheme;
+  /** Size of the interface get_theme_configuration answers with (default 1) */
+  scale?: number;
   /** A backdrop behind the page for screenshots: the reference's noon snow or night city, with a stand-in ped */
   scene?: "bright" | "dark";
 }
@@ -153,6 +155,8 @@ export function mockOptionsFromUrl(search: string, read: (key: string) => string
   if (light === "day" || light === "night" || accent) {
     options.theme = { ...(light === "day" || light === "night" ? { light } : {}), ...(accent ? { accent: `#${accent.replace(/^#/, "")}` } : {}) };
   }
+  const scale = Number(read("mockScale"));
+  if (scale > 0) options.scale = scale;
   const accounts = read("mockAccounts");
   if (accounts) options.accounts = accounts.split(",").filter(Boolean);
   const amount = read("mockAmount");
@@ -176,7 +180,8 @@ function showScene(scene: "bright" | "dark"): void {
     host.innerHTML =
       "<style>#mock-scene{position:fixed;inset:0;pointer-events:none}#mock-scene .mock-scene{position:fixed;inset:0;overflow:hidden}" +
       "#mock-scene .mock-scene i{position:absolute;display:block}#mock-scene .mock-ped{position:fixed;left:50%;transform:translateX(-50%);" +
-      "bottom:58px;height:880px;filter:drop-shadow(0 0 18px rgba(0,0,0,.45))}" +
+      // The game's own picture keeps its size when the interface gets another one
+      "bottom:calc(58px / var(--il-scale, 1));height:calc(880px / var(--il-scale, 1));filter:drop-shadow(0 0 18px rgba(0,0,0,.45))}" +
       `#mock-scene .mock-scene.${scene === "bright" ? "dark" : "bright"}{display:none}</style>` +
       SCENE_MARKUP;
     document.body.prepend(host);
@@ -194,6 +199,7 @@ interface DefaultHandlerOptions {
   accounts: string[];
   realistic: boolean;
   theme: IllumeTheme | undefined;
+  scale: number | undefined;
   onDiscardDraft: () => void;
   onWear: () => void;
   amount: "none" | "some" | "many";
@@ -208,6 +214,7 @@ const defaultHandlers = ({
   accounts,
   realistic,
   theme,
+  scale = 1,
   onDiscardDraft,
   onWear,
   amount,
@@ -231,7 +238,7 @@ const defaultHandlers = ({
     if (prop) ped.current.props = [...ped.current.props.filter((p) => p.prop_id !== prop.prop_id), prop];
   };
 
-  const themeConfiguration = clone(mockData.get_theme_configuration);
+  const themeConfiguration = { ...clone(mockData.get_theme_configuration), scale };
   if (theme) {
     themeConfiguration.themes = themeConfiguration.themes.map((entry) =>
       entry.id === themeConfiguration.currentTheme ? { ...entry, illume: theme } : entry,
@@ -353,6 +360,7 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
       accounts,
       realistic,
       theme: options.theme,
+      scale: options.scale,
       onDiscardDraft: () => {
         draft = undefined;
       },

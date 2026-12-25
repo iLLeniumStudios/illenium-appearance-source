@@ -10,13 +10,15 @@ import {
 } from 'react';
 import { cx, documentZoom } from '@illume';
 import { reducedMotion, stageX } from './hooks';
+import { FREE_LEFT } from './layout';
 
 /** Width of one piece on the tape */
 const STEP = 36;
 /** Free space beside the thin line for the whole length */
 const TAPE_MARGIN = 60;
-/** The tape comes out beside the body list */
+/** The tape comes out beside the body list, under the camera column; beside that one on a screen too low for both */
 const TAPE_FROM = 380;
+const BOTH_FIT = 900;
 /** Its controls start here */
 const TAPE_LEFT = 400;
 /** Below this many pieces everything is within reach: no line for the whole length */
@@ -33,7 +35,9 @@ interface TapeProps {
   owned: ReadonlySet<number> | undefined;
   /** The piece the visit started with */
   initial: number;
+  /** The screen, in the page's pixels */
   width: number;
+  height: number;
   label: string;
   describe: (value: number) => string;
   children?: ReactNode;
@@ -63,11 +67,13 @@ export function Tape({
   owned,
   initial,
   width,
+  height,
   label,
   describe,
   children,
 }: TapeProps) {
   const last = list.length - 1;
+  const tapeFrom = height < BOTH_FIT ? FREE_LEFT : TAPE_FROM;
   const half = Math.ceil(width / 2 / STEP);
   const lineWidth = width - TAPE_LEFT - TAPE_MARGIN;
   const strip = useRef<HTMLDivElement>(null);
@@ -205,7 +211,7 @@ export function Tape({
     <div className="rm-tape">
       <div
         className="rm-tape__cloth"
-        style={{ left: TAPE_FROM }}
+        style={{ left: tapeFrom }}
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -227,7 +233,7 @@ export function Tape({
           )
         }
       >
-        <div className="rm-tape__strip" style={{ left: width / 2 - TAPE_FROM }} ref={strip}>
+        <div className="rm-tape__strip" style={{ left: width / 2 - tapeFrom }} ref={strip}>
           {last >= 0 && (
             <>
               <i className="rm-tape__band" style={{ left: -STEP / 2, width: list.length * STEP }} />
@@ -237,7 +243,7 @@ export function Tape({
           )}
           {marks}
         </div>
-        {last >= 0 && <i className="rm-tape__line" style={{ left: width / 2 - TAPE_FROM }} />}
+        {last >= 0 && <i className="rm-tape__line" style={{ left: width / 2 - tapeFrom }} />}
       </div>
       {children}
       {last > LONG && (

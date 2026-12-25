@@ -13,25 +13,63 @@ export function documentZoom(): number {
   return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
 }
 
+/** Since Chromium 128 zoom works as the standard says; the game's Chromium 103 differs. */
+const zoomIsStandard = (): boolean => "currentCSSZoom" in Element.prototype;
+
+let boxesFixed = false;
+
 /**
- * Zooms the document to {@link screenScale} of the window height and publishes it as `--il-zoom`, now and on every
- * resize; returns the undo. FiveM's NUI viewport is the game resolution (3840x1600 is 3840x1600 CSS px), so pages
- * sized for 1080p would otherwise shrink on taller screens. Zoom also multiplies viewport units: styles write viewport
- * sizes as `calc(N * var(--il-vh))` / `var(--il-vw)` (1vh / 1vw divided by the zoom, defined in the kit stylesheet).
- * UiProvider calls it; pages without the provider (the banking fork) call it from their entry.
+ * The game's browser divides `getBoundingClientRect` by the zoom, while pointer positions, `innerWidth` and
+ * `elementFromPoint` stay in screen pixels. Boxes are screen pixels for us everywhere, as in today's browsers.
+ */
+function fixBoxes(): void {
+  if (boxesFixed || zoomIsStandard()) return;
+  boxesFixed = true;
+  const measure = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const box = measure.call(this);
+    const zoom = documentZoom();
+    return zoom === 1 ? box : new DOMRect(box.x * zoom, box.y * zoom, box.width * zoom, box.height * zoom);
+  };
+}
+
+let scale = 1;
+let applied: (() => void) | undefined;
+
+/** The size of the whole interface (`theme.scale`), on top of the screen's own; an open page follows at once. */
+export function setInterfaceScale(next: number): void {
+  if (next === scale) return;
+  scale = next;
+  if (!applied) return;
+  applied();
+  // Whatever placed itself by the size of the screen does it again
+  window.dispatchEvent(new Event("resize"));
+}
+
+/**
+ * Zooms the document to {@link screenScale} of the window height times {@link setInterfaceScale} and publishes it as
+ * `--il-zoom`, now and on every resize; returns the undo. FiveM's NUI viewport is the game resolution (3840x1600 is
+ * 3840x1600 CSS px), so pages sized for 1080p would otherwise shrink on taller screens. Zoom also multiplies viewport
+ * units: styles write viewport sizes as `calc(N * var(--il-vh))` / `var(--il-vw)` (1vh / 1vw divided by the zoom), and the
+ * size of a window as `calc(N * var(--il-win-vh))` / `var(--il-win-vw)`, which follows the interface size too.
  */
 export function applyScreenScale(): () => void {
-  const root = document.documentElement;
-  const apply = () => {
-    const zoom = screenScale(window.innerHeight);
-    root.style.zoom = String(zoom);
-    root.style.setProperty("--il-zoom", String(zoom));
+  const { style } = document.documentElement;
+  const apply = (): void => {
+    const zoom = String(Math.round(screenScale(window.innerHeight) * scale * 1000) / 1000);
+    style.zoom = zoom;
+    style.setProperty("--il-zoom", zoom);
+    style.setProperty("--il-scale", String(scale));
   };
+  fixBoxes();
   apply();
+  applied = apply;
   window.addEventListener("resize", apply);
   return () => {
     window.removeEventListener("resize", apply);
-    root.style.zoom = "";
-    root.style.removeProperty("--il-zoom");
+    applied = undefined;
+    style.zoom = "";
+    style.removeProperty("--il-zoom");
+    style.removeProperty("--il-scale");
   };
 }

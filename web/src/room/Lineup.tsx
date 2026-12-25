@@ -15,7 +15,7 @@ import { fmt, useLocales } from '../locales/i18n';
 import { post, send } from '../nui';
 import { CLOTHING_SLOTS } from '../sections';
 import { useRoom, useRoomKeys } from './context';
-import { useAction, useStageWidth, useStandAt } from './hooks';
+import { useAction, useInterfaceScale, useStageHeight, useStageWidth, useStandAt } from './hooks';
 import { FREE_LEFT } from './layout';
 import { Act, Note, Pips, Quiet } from './parts';
 import { ShareDialog } from './ShareDialog';
@@ -26,10 +26,10 @@ const NOW = 'now';
 const SETTLE_MS = 120;
 /** The game's camera moves for up to a second: names wait until the figures stand still on the screen */
 const CAMERA_MS = 1100;
-/** Pixels between two figures */
+/** Between two figures, in pixels of a 1080-high screen: the game puts them up (game/figures.lua) */
 const APART = 316;
-/** Lowest a name may stand, above the actions */
-const NAME_FLOOR = 940;
+/** Lowest a name may stand above the edge of the screen: over the actions */
+const NAME_FLOOR = 140;
 
 type Entry = { id: typeof NOW; outfit?: undefined } | { id: string; outfit: EditorOutfit };
 
@@ -54,6 +54,8 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
   const confirm = useConfirm();
   const { busy, run } = useAction();
   const width = useStageWidth();
+  const height = useStageHeight();
+  const apart = APART / useInterfaceScale();
   useStandAt((FREE_LEFT + width) / 2);
 
   const manage = has('outfitManagement');
@@ -166,7 +168,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
 
   // The neighbours stand beside the ped in the game itself
   const figures = has('outfitFigures');
-  const beside = Math.min(MAX_OUTFIT_FIGURES / 2, Math.max(0, Math.floor(((width - FREE_LEFT) / 2 - 60) / APART)));
+  const beside = Math.min(MAX_OUTFIT_FIGURES / 2, Math.max(0, Math.floor(((width - FREE_LEFT) / 2 - 60) / apart)));
   const neighbours: { place: number; entry: Entry }[] = [];
   if (figures && !loading) {
     for (let place = -beside; place <= beside; place++) {
@@ -490,7 +492,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
                 type="button"
                 tabIndex={-1}
                 className={cx('rm-stand', entry.outfit?.locked && 'is-locked')}
-                style={{ left: x * width, top: Math.min(NAME_FLOOR, y * 1080 + 16) }}
+                style={{ left: x * width, top: Math.min(height - NAME_FLOOR, y * height + 16) }}
                 onClick={() => setFocus(entry.id)}
               >
                 {entry.outfit?.locked && <IconLock size={18} />}
