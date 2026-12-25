@@ -7,7 +7,7 @@ import {
   type ThemeConfiguration,
   type UIReadyRequest,
 } from '@illenium-appearance/contract';
-import { THEME_DEFAULTS, UiProvider, type UiStrings, type UiTheme } from '@illume';
+import { ConfirmProvider, THEME_DEFAULTS, UiProvider, type UiStrings, type UiTheme } from '@illume';
 import { version } from '../package.json';
 import { onNuiMessage, post } from './nui';
 import { resolveTheme } from './theme';
@@ -131,14 +131,16 @@ export function App() {
     <UiProvider theme={appliedTheme} strings={kitStrings} className="ap-root">
       <LocalesContext.Provider value={locales}>
         {visit && (
-          <Room
-            key={visit.id}
-            visit={visit}
-            editor={visit.load === 'ready' ? editor : undefined}
-            clothesOff={clothesOff}
-            actions={actions}
-            onRetry={loadVisit}
-          />
+          // The visit's own questions: one still open goes with the room when the game closes the editor
+          <ConfirmProvider key={visit.id}>
+            <Room
+              visit={visit}
+              editor={visit.load === 'ready' ? editor : undefined}
+              clothesOff={clothesOff}
+              actions={actions}
+              onRetry={loadVisit}
+            />
+          </ConfirmProvider>
         )}
         {studio && <StudioPanel key={JSON.stringify(studio)} payload={studio} />}
       </LocalesContext.Provider>

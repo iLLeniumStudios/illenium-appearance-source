@@ -340,7 +340,8 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
     else if (key === 'ArrowLeft' || key === 'ArrowUp') go(-step);
     else if (locker && key === 'q') goGrade(-1);
     else if (locker && key === 'e') goGrade(1);
-    else if (only && key === 'Enter') finish();
+    // Space too: A on a controller
+    else if (only && (key === 'Enter' || key === ' ')) finish();
     else if (failed && key === 'r') void refresh();
     else if (key === 'n' && own && manage) setNaming('old');
     else if (key === 'n' && !outfit && canSave && !full) setNaming('new');
