@@ -79,14 +79,12 @@ export function Till({ legacyCart, changed, busy, onSave, onLeave, onAccount, on
             <KeyCap>⇧⌫</KeyCap>
           </button>
         )}
-        {/* The key works all the time; the row has room for one of the two */}
-        {!changed && onStaff && (
-          <button type="button" className="rm-link" onClick={onStaff}>
-            {ui.staff.title}
-            <KeyCap>M</KeyCap>
-          </button>
-        )}
       </div>
+      {onStaff && (
+        <Quiet hotkey="K" onClick={onStaff}>
+          {ui.staff.title}
+        </Quiet>
+      )}
     </footer>
   );
 }

@@ -471,7 +471,9 @@
 .rm-row__tools {
   display: flex;
   gap: 8px;
+  margin-top: 12px;
   padding: 14px 20px 4px;
+  border-top: 1px solid var(--il-border-strong);
 }
 
 .rm-row__tools .rm-quiet {
@@ -573,6 +575,7 @@
   color: var(--il-text);
 }
 
+.rm-till > .rm-quiet,
 .rm-till .rm-quiet:only-child {
   flex: 1;
   justify-content: center;
@@ -2415,4 +2418,27 @@
 :root:not([data-editing])[data-notices^='center'] .ap-root .il-toasts {
   top: 50%;
   translate: 0 -50%;
+}
+
+/* What there is to do, apart from what there is to choose */
+.rm-menu__actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px !important;
+  padding: 14px 20px 2px !important;
+  border-top: 1px solid var(--il-border-strong);
+}
+
+.rm-menu__actions .rm-row {
+  border-radius: 3px;
+  background: rgba(140, 146, 166, 0.2);
+  overflow: hidden;
+}
+
+.rm .rm-menu__actions .rm-row__go {
+  min-height: 46px;
+  padding-inline: 14px;
+  font-size: 19px;
 }

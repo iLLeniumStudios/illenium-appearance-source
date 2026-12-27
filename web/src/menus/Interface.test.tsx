@@ -79,3 +79,17 @@ it('the key hint hides behind the editor', async () => {
   await tell('appearance_hide');
   expect(document.querySelector('.rm-hint')).not.toBeNull();
 });
+
+it('what there is to do stands apart from the list, and comes after it for the keyboard', async () => {
+  await tell('interface_menu', {
+    token: 8,
+    title: 'Outfits',
+    options: [{ title: 'Save current outfit', action: true }, { title: 'Casual' }],
+  });
+  expect(document.querySelector('.rm-menu__actions')?.textContent).toBe('Save current outfit');
+  await press('Enter');
+  expect(send).toHaveBeenLastCalledWith('interface_menu_select', { token: 8, action: 'select', index: 2 });
+  await press('ArrowDown');
+  await press('Enter');
+  expect(send).toHaveBeenLastCalledWith('interface_menu_select', { token: 8, action: 'select', index: 1 });
+});

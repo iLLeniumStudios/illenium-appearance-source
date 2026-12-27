@@ -8,6 +8,8 @@ export interface InterfaceMenuOption {
   icon?: string;
   iconColor?: string;
   disabled?: boolean;
+  /** Something to do, not one of the things to choose from: a button under the list */
+  action?: boolean;
   /** Leads to another menu */
   opens?: boolean;
 }

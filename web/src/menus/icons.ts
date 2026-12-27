@@ -37,6 +37,7 @@ export const ICONS: Record<string, ComponentType<IconProps>> = {
   qrcode: IconCode,
   'share-nodes': IconHandOff,
   shirt: IconHanger,
+  sliders: IconPencil,
   suitcase: IconSuitcase,
   tshirt: IconShirt,
   'trash-can': IconTrash,

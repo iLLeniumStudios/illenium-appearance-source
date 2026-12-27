@@ -241,6 +241,8 @@ export interface DisplayPayload {
   api?: 2;
   /** NUI API 2: which editor this is; absent for editors other resources open with their own config */
   menu?: EditorMenu;
+  /** NUI API 2 (feature `staffMode`): opens in staff mode */
+  staff?: boolean;
   /** NUI API 2 (feature `drafts`): a crash-safe draft of this editor was put back on the ped */
   draft?: DraftNotice;
   /** NUI API 2: day or night by the game clock at open (07:00-19:59 is day); an Illume theme with light "auto" uses it */

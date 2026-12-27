@@ -38,7 +38,9 @@ export function MenuPanel({ menu }: { menu: InterfaceMenu }) {
     () =>
       menu.options
         .map((option, position) => ({ option, index: position + 1 }))
-        .filter(({ option }) => option.title.toLowerCase().includes(words)),
+        .filter(({ option }) => option.action ? words === '' : option.title.toLowerCase().includes(words))
+        // The list first, then the buttons under it: also the order of the arrow keys
+        .sort((a, b) => Number(!!a.option.action) - Number(!!b.option.action)),
     [menu, words],
   );
   const usable = shown.filter(({ option }) => !option.disabled);
@@ -73,6 +75,21 @@ export function MenuPanel({ menu }: { menu: InterfaceMenu }) {
     list.current?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
   }, [on]);
 
+  const row = ({ option, index }: (typeof shown)[number]) => (
+    <li key={index} className={index === on ? 'rm-row is-on' : 'rm-row'}>
+      <button
+        type="button"
+        className="rm-row__go"
+        disabled={option.disabled}
+        aria-current={index === on || undefined}
+        onPointerMove={() => !option.disabled && setChosen(index)}
+        onClick={() => answer('select', index)}
+      >
+        <OptionFace option={option} />
+      </button>
+    </li>
+  );
+
   return (
     <div className="rm">
       <nav className="rm-list rm-menu" aria-label={menu.title}>
@@ -94,21 +111,11 @@ export function MenuPanel({ menu }: { menu: InterfaceMenu }) {
           />
         )}
         <ul ref={list} className="rm-scroll">
-          {shown.map(({ option, index }) => (
-            <li key={index} className={index === on ? 'rm-row is-on' : 'rm-row'}>
-              <button
-                type="button"
-                className="rm-row__go"
-                disabled={option.disabled}
-                aria-current={index === on || undefined}
-                onPointerMove={() => !option.disabled && setChosen(index)}
-                onClick={() => answer('select', index)}
-              >
-                <OptionFace option={option} />
-              </button>
-            </li>
-          ))}
+          {shown.filter(({ option }) => !option.action).map(row)}
         </ul>
+        {shown.some(({ option }) => option.action) && (
+          <ul className="rm-menu__actions">{shown.filter(({ option }) => option.action).map(row)}</ul>
+        )}
         <footer>
           <KeyBar
             items={[

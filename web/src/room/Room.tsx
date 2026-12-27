@@ -325,6 +325,14 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
     });
   };
 
+  // Chosen in the store's menu: straight into staff mode, once
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !display.staff || !has('staffMode')) return;
+    started.current = true;
+    turnStaff(true);
+  });
+
   // Escape first ends what the open part is in the middle of (a typed number, naming an outfit)
   useEscape(
     () => {
@@ -385,7 +393,7 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
     if (quoteFailed) handlers.r = retry;
     if (event.key === 'Backspace' && event.shiftKey) handlers.Backspace = putAllBack;
     if (!only && !event.repeat && !staff.on) handlers.Enter = () => void save();
-    if (has('staffMode') && !event.repeat) handlers.m = () => turnStaff(!staff.on);
+    if (has('staffMode') && !event.repeat) handlers.k = () => turnStaff(!staff.on);
     const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
     if (!handler) return;
     event.preventDefault();
