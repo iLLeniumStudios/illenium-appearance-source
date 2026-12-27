@@ -2,7 +2,7 @@
 // outfit management. The mock plays the server here: it prices pieces, so the UI never has to.
 import type { AppearanceSettings, PedAppearance } from "../appearance";
 import type { CartLine, CartLineStatus, EditorMenu, Quote } from "../api2";
-import type { StaffArms } from "../staff";
+import type { StaffArms, StaffWriting } from "../staff";
 import type { ClothingItemsSettings } from "../clothingItems";
 import { clothingPieceStatus } from "../clothingItems";
 import type { MockHandlers } from "./index";
@@ -136,6 +136,9 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
   // Staff mode: every seventh piece is not sold; the arms of a top are its number modulo 15
   const hidden = new Map<string, Set<number>>();
   const chosenArms = new Map<number, number>();
+  const written = new Map<string, StaffWriting>([["component:11:18", { name: "Precinct Polo", price: 90, jobs: ["police"], gangs: [] }]]);
+  const limitedOf = (kind: string, id: number) =>
+    [...written].filter(([key, { jobs, gangs }]) => key.startsWith(`${kind}:${id}:`) && jobs.length + gangs.length > 0).map(([key]) => Number(key.split(":")[2]));
   const hiddenOf = (kind: string, id: number) => {
     const key = `${kind}:${id}`;
     if (!hidden.has(key)) hidden.set(key, new Set(Array.from({ length: 12 }, (_, index) => index * 7 + 3)));
@@ -149,6 +152,7 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
     appearance_staff_mode: () => ({ success: true, stock: true, appearanceSettings: settings(), appearanceData: structuredClone(ped.current) }),
     appearance_staff_slot: ({ kind, id }) => ({
       hidden: [...hiddenOf(kind, id)],
+      limited: limitedOf(kind, id),
       ...(kind === "component" && id === 11 && { arms: armsOf(wornDrawable(11)) }),
     }),
     appearance_staff_stock: ({ kind, id, drawables, sold }) => {
@@ -158,6 +162,26 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
         else list.add(drawable);
       }
       return { success: true, hidden: [...list] };
+    },
+    appearance_staff_piece: ({ kind, id, drawable }) => ({
+      success: true,
+      jobs: [],
+      gangs: [],
+      ...written.get(`${kind}:${id}:${drawable}`),
+      ...(!!shop && { usualPrice: 160 + (drawable % 7) * 20 }),
+      groups: [
+        ...["Ambulance", "Bennys", "Burger Shot", "City Works", "Court", "Fire", "Luxury Autos", "Mechanic", "News", "Police", "Sheriff", "Taxi", "Vineyard"].map((label) => ({
+          type: "job" as const,
+          name: label.toLowerCase().replace(" ", ""),
+          label,
+        })),
+        { type: "gang", name: "ballas", label: "Ballas" },
+        { type: "gang", name: "families", label: "The Families" },
+      ],
+    }),
+    appearance_staff_save_piece: ({ kind, id, drawable, name, price, jobs, gangs }) => {
+      written.set(`${kind}:${id}:${drawable}`, { name, price, jobs, gangs });
+      return { success: true, limited: limitedOf(kind, id) };
     },
     appearance_staff_arms: ({ reset }) => {
       const top = wornDrawable(11);
@@ -196,7 +220,7 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
         const colours = kind === "overlay" ? undefined : Object.fromEntries(textures.map((texture) => [texture, mainColour(drawable, texture)]));
         entries.push({ drawable, url: garmentUrl(kind, id, drawable, 0), textures, ...(colours && { colours }) });
       }
-      return menu === "clothing" ? { entries, count, prices } : { entries, count };
+      return menu === "clothing" ? { entries, count, prices: prices.map((entry) => ({ ...entry, price: written.get(`${kind}:${id}:${entry.drawable}`)?.price ?? entry.price })) } : { entries, count };
     },
     appearance_get_thumbnail: ({ kind, id, drawable, texture }) => (hasImage(kind, id, drawable) ? { url: garmentUrl(kind, id, drawable, texture) } : {}),
     appearance_get_thumbnail_preload: ({ radius = 4 }) => {
@@ -213,7 +237,9 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
       const names = [];
       // Like the game: the first pieces have no shop item, add-ons (every 7th here) have no name
       for (let drawable = Math.max(16, from); drawable <= last; drawable++) {
-        if (drawable % 7 === 0) continue;
+        const own = written.get(`${kind}:${id}:${drawable}`)?.name;
+        if (own) names.push({ drawable, name: own });
+        if (own || drawable % 7 === 0) continue;
         names.push({ drawable, name: `${MOCK_COLOURS[drawable % MOCK_COLOURS.length]} ${MOCK_GARMENTS[(drawable >> 2) % MOCK_GARMENTS.length]}` });
       }
       return { names };

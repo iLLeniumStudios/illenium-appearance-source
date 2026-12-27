@@ -88,9 +88,9 @@ interface BodyRowProps {
 
 function BodyRow({ section, room, locales, pictures, height, on, onOpen }: BodyRowProps) {
   const { ui } = locales;
-  const { editor, actions, thumbnails, quote, has } = room;
+  const { editor, actions, thumbnails, quote, staff, has } = room;
   const rack = buildRack(section, room, locales);
-  const line = section.kind === 'slot' ? lineOf(quote.quote?.lines, section.slot) : undefined;
+  const line = section.kind === 'slot' && !staff.on ? lineOf(quote.quote?.lines, section.slot) : undefined;
   const wardrobe =
     section.kind === 'slot' && has('clothingItems') && editor.settings.clothingItems?.mode === 'wardrobe';
   const changed = rack !== undefined && rackChanged(section, rack, editor);

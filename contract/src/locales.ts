@@ -254,6 +254,23 @@ export interface UiStrings {
     armsNext: string;
     armsSave: string;
     armsReset: string;
+    /** Opens name, price and jobs of the chosen piece */
+    edit: string;
+    pieceBody: string;
+    pieceFailed: string;
+    name: string;
+    price: string;
+    /** "Usually %s" */
+    usually: string;
+    wrongPrice: string;
+    onlyFor: string;
+    everybody: string;
+    findGroup: string;
+    /** Empties every field */
+    usual: string;
+    save: string;
+    /** Mark on a piece that is kept for some jobs */
+    limited: string;
     sources: { forced: string; staff: string; config: string; auto: string; review: string; none: string };
     failed: string;
   };

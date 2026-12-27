@@ -1357,8 +1357,61 @@
   font: 600 16px / 1 var(--rm-display);
 }
 
+.rm-staff__first {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.rm-limited {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: var(--rm-ink, #1d1c19);
+  line-height: 0;
+}
+
+.rm-owned + .rm-limited {
+  left: 40px;
+}
+
+/* On the paper tag of the numbers view: beside the price */
+.rm-tag .rm-limited {
+  top: auto;
+  right: 18px;
+  bottom: 12px;
+  left: auto;
+}
+
+.rm-write {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rm-write__only {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rm-write__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 200px;
+  overflow: hidden auto;
+}
+
+/* The window stands outside the room: the kit's buttons */
+.rm-write__groups .il-button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--il-accent-solid);
+}
+
 .rm .rm-staff__switch {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
   height: 44px;

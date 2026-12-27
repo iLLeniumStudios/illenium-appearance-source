@@ -21,6 +21,8 @@ export interface StaffModeResponse extends Partial<AppearanceUpdate> {
 export interface StaffSlot {
   /** Drawables this store does not sell */
   hidden: number[];
+  /** Drawables staff kept for some jobs or gangs */
+  limited: number[];
   /** For the tops (component 11) */
   arms?: StaffArms;
 }
@@ -30,6 +32,29 @@ export interface StaffArmsResponse extends Partial<AppearanceUpdate> {
   arms?: StaffArms;
 }
 
+export interface StaffGroup {
+  type: "job" | "gang";
+  name: string;
+  label: string;
+}
+
+/** What staff wrote on a piece; it counts in every store. What is missing is as usual */
+export interface StaffWriting {
+  name?: string;
+  price?: number;
+  /** Only these jobs and gangs are offered the piece; both empty: everybody */
+  jobs: string[];
+  gangs: string[];
+}
+
+export interface StaffPiece extends StaffWriting {
+  success: boolean;
+  /** What the piece costs here without a price of staff; absent where stores do not charge per piece */
+  usualPrice?: number;
+  /** Every job and gang of the server */
+  groups: StaffGroup[];
+}
+
 export interface NuiCallbacksStaff {
   /** While it is on, the settings also hold the pieces the store does not sell */
   appearance_staff_mode: { request: { enabled: boolean }; response: StaffModeResponse };
@@ -37,6 +62,11 @@ export interface NuiCallbacksStaff {
   appearance_staff_stock: {
     request: { kind: ThumbnailKind; id: number; drawables: number[]; sold: boolean };
     response: { success: boolean; hidden: number[] };
+  };
+  appearance_staff_piece: { request: { kind: ThumbnailKind; id: number; drawable: number }; response: StaffPiece };
+  appearance_staff_save_piece: {
+    request: { kind: ThumbnailKind; id: number; drawable: number } & StaffWriting;
+    response: { success: boolean; limited?: number[] };
   };
   /** The worn arms become the arms of the worn top; `reset` forgets what staff chose for it */
   appearance_staff_arms: { request: { reset?: boolean }; response: StaffArmsResponse };

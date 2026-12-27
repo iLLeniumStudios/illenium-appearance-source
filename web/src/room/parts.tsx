@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cx, formatMoney, KeyCap } from '@illume';
+import { cx, formatMoney, IconLock, KeyCap } from '@illume';
 import type { ImageRef, ThumbnailStore } from '../editor/thumbnails';
 import { reducedMotion } from './hooks';
 
@@ -185,3 +185,10 @@ export const Pips = ({ grade }: { grade: number }) =>
       ))}
     </span>
   );
+
+/** Staff mode: the piece is kept for some jobs or gangs */
+export const LimitedMark = ({ label }: { label: string }) => (
+  <span className="rm-limited" role="img" aria-label={label}>
+    <IconLock size={18} />
+  </span>
+);

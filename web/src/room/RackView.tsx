@@ -19,7 +19,8 @@ import {
   useTyped,
 } from './hooks';
 import { EDGE, FREE_LEFT, panelHeight, panelWidth } from './layout';
-import { Face, Note, OwnedMark, Quiet } from './parts';
+import { Face, LimitedMark, Note, OwnedMark, Quiet } from './parts';
+import { PieceDialog } from './PieceDialog';
 import { priceText } from './prices';
 import { NOTHING, type Rack } from './rack';
 import { StaffBar, useStaffDesk } from './StaffBar';
@@ -68,9 +69,13 @@ export function RackView({ rack }: { rack: Rack }) {
   const nameOf = (piece: number) =>
     piece < 0 ? undefined : (rack.name?.(piece) ?? (image && thumbnails.name(image, piece)));
   const [onlyHidden, setOnlyHidden] = useState(false);
+  /** The piece staff write on */
+  const [writing, setWriting] = useState<number>();
   const slot = image && image.kind !== 'overlay' && hasStock({ kind: image.kind, id: image.id }) ? image : undefined;
   const hiddenHere =
     staff.on && staff.stock && slot ? staff.hidden({ kind: slot.kind as SlotRef['kind'], id: slot.id }) : undefined;
+  const limited =
+    staff.on && staff.stock && slot ? staff.limited({ kind: slot.kind as SlotRef['kind'], id: slot.id }) : undefined;
   const list = useStable(
     filterPieces(onlyHidden && hiddenHere ? values.filter(piece => hiddenHere.has(piece)) : values, filter, {
       favourites: pins,
@@ -155,6 +160,7 @@ export function RackView({ rack }: { rack: Rack }) {
     if (desk.hidden) {
       handlers.n = () => setOnlyHidden(!onlyHidden);
       if (!event.repeat) handlers[' '] = desk.toggle;
+      if (value !== NOTHING && !event.repeat) handlers.c = () => setWriting(value);
     }
     if (desk.arms) {
       handlers[','] = () => desk.stepArms(-1);
@@ -169,13 +175,19 @@ export function RackView({ rack }: { rack: Rack }) {
   const describe = (piece: number) => {
     if (piece < 0) return ui.grid.none;
     const name = nameOf(piece);
-    const words = [fmt(ui.grid.item, piece), name, hiddenHere?.has(piece) && ui.staff.notSold];
+    const words = [
+      fmt(ui.grid.item, piece),
+      name,
+      hiddenHere?.has(piece) && ui.staff.notSold,
+      limited?.has(piece) && ui.staff.limited,
+    ];
     return words.filter(Boolean).join(', ');
   };
   const prices = {
     image,
     store: thumbnails,
-    lines: quote.quote?.lines,
+    // Staff see what a piece costs, whether or not they may buy it themselves
+    lines: staff.on ? undefined : quote.quote?.lines,
     initial: rack.initial,
     owned: rack.owned,
     strings: ui.cart,
@@ -281,7 +293,17 @@ export function RackView({ rack }: { rack: Rack }) {
       total={values.length}
       onlyHidden={onlyHidden}
       onOnlyHidden={() => setOnlyHidden(!onlyHidden)}
+      onEdit={() => setWriting(value)}
       className={!pictures ? 'is-side' : panel < STAFF_WIDE ? 'is-below is-narrow' : 'is-below'}
+    />
+  );
+
+  const pieceDialog = writing !== undefined && slot && (
+    <PieceDialog
+      slot={{ kind: slot.kind as SlotRef['kind'], id: slot.id }}
+      drawable={writing}
+      name={nameOf(writing) ?? fmt(ui.grid.item, writing)}
+      onClose={() => setWriting(undefined)}
     />
   );
 
@@ -290,6 +312,7 @@ export function RackView({ rack }: { rack: Rack }) {
     return (
       <>
         {bar}
+        {pieceDialog}
         <div className={cx('rm-tag', typed.wrong && 'is-wrong', hiddenHere?.has(value) && 'is-hidden')}>
           <span className="rm-tag__n il-num">
             {typed.typed !== '' ? <em className="is-typing">{typed.typed}</em> : value === NOTHING ? '–' : value}
@@ -301,6 +324,7 @@ export function RackView({ rack }: { rack: Rack }) {
                 (value === rack.initial ? ui.grid.wearing : rack.owned?.has(value) ? ui.grid.owned : undefined)}
             </b>
           </span>
+          {limited?.has(value) && <LimitedMark label={ui.staff.limited} />}
           {star}
         </div>
         <div className="rm-numbers__tools" style={{ width: width / 2 - 186 - 90 }}>
@@ -348,6 +372,7 @@ export function RackView({ rack }: { rack: Rack }) {
   const height = panelHeight(stageHeight) - 68 - (groups ? 56 : 0) - 146 - dyeHeight - staffHeight;
   return (
     <section className="rm-shopwall" style={{ width: panel }} aria-label={rack.label}>
+      {pieceDialog}
       <div className="rm-shopwall__top">
         {favouritesButton}
         {ownedButton}
@@ -392,6 +417,7 @@ export function RackView({ rack }: { rack: Rack }) {
                 <Face store={thumbnails} image={image} value={piece} texture={on ? shades.value : 0} pictures />
                 <span className="rm-goods__price">{rack.name ? nameOf(piece) : priceText(piece, prices)}</span>
                 {rack.owned?.has(piece) && <OwnedMark label={ui.grid.owned} />}
+                {limited?.has(piece) && <LimitedMark label={ui.staff.limited} />}
                 {main.length > 0 && (
                   <span className="rm-goods__dots">
                     {main.slice(0, 4).map((hex, dot) => (

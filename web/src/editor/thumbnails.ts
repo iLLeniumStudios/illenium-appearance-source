@@ -148,6 +148,17 @@ export class ThumbnailStore {
     }
   }
 
+  /** Staff changed the name or price of a piece: asks for its page again, what shows stays until the answer */
+  refresh(slot: ImageRef, drawable: number): void {
+    const images = this.slot(slot);
+    images.names.delete(drawable);
+    images.pages.delete(Math.floor(drawable / THUMBNAIL_PAGE_SIZE));
+    images.namePages.delete(Math.floor(drawable / NAMES_PAGE_SIZE));
+    this.ensureRange(slot, drawable, drawable);
+    this.ensureNames(slot, drawable, drawable);
+    this.changed();
+  }
+
   /** The game's name of a piece; undefined: not loaded or an add-on piece (show its number) */
   name(slot: ImageRef, drawable: number): string | undefined {
     return this.slots.get(`${slot.kind}:${slot.id}`)?.names.get(drawable);

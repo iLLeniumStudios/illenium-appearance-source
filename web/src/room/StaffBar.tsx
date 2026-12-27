@@ -89,11 +89,12 @@ interface StaffBarProps {
   total: number;
   onlyHidden: boolean;
   onOnlyHidden: () => void;
+  onEdit: () => void;
   className: string;
 }
 
 /** Below the wall or beside the tape: whether the store sells the chosen piece, and the arms of the chosen top */
-export function StaffBar({ desk, value, total, onlyHidden, onOnlyHidden, className }: StaffBarProps) {
+export function StaffBar({ desk, value, total, onlyHidden, onOnlyHidden, onEdit, className }: StaffBarProps) {
   const { ui } = useLocales();
   const { hidden, arms } = desk;
   if (!hidden && !arms) return null;
@@ -103,18 +104,23 @@ export function StaffBar({ desk, value, total, onlyHidden, onOnlyHidden, classNa
     <section className={cx('rm-staff', className)} aria-label={ui.staff.title}>
       {hidden && (
         <div className="rm-staff__part">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sold}
-            className="rm-staff__switch"
-            disabled={value < 0 || desk.busy}
-            onClick={desk.toggle}
-          >
-            <i aria-hidden="true" />
-            <b>{sold ? ui.staff.sold : ui.staff.notSold}</b>
-            <KeyCap>Space</KeyCap>
-          </button>
+          <div className="rm-staff__first">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sold}
+              className="rm-staff__switch"
+              disabled={value < 0 || desk.busy}
+              onClick={desk.toggle}
+            >
+              <i aria-hidden="true" />
+              <b>{sold ? ui.staff.sold : ui.staff.notSold}</b>
+              <KeyCap>Space</KeyCap>
+            </button>
+            <Quiet hotkey="C" disabled={value < 0} onClick={onEdit}>
+              {ui.staff.edit}
+            </Quiet>
+          </div>
           <div className="rm-staff__row">
             <span className="rm-staff__count il-num">{fmt(ui.staff.count, total - hidden.size, total)}</span>
             <Quiet hotkey="N" pressed={onlyHidden} onClick={onOnlyHidden}>

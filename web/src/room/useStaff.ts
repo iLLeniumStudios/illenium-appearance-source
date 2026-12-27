@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { StaffArms, StaffSlot } from '@illenium-appearance/contract';
+import type { StaffArms, StaffPiece, StaffSlot, StaffWriting } from '@illenium-appearance/contract';
 import { slotKey, type SlotRef } from '../editor/appearance';
 import type { EditorActions } from '../editor/useEditor';
 import { post } from '../nui';
@@ -13,6 +13,8 @@ export interface Staff {
   stock: boolean;
   /** Pieces the store does not sell; undefined until the game answered */
   hidden(slot: SlotRef): ReadonlySet<number> | undefined;
+  /** Pieces kept for some jobs or gangs */
+  limited(slot: SlotRef): ReadonlySet<number> | undefined;
   /** What the worn top gets by itself */
   arms: StaffArms | undefined;
   /** false: the game refused */
@@ -20,12 +22,16 @@ export interface Staff {
   load(slot: SlotRef): Promise<void>;
   sell(slot: SlotRef, drawables: readonly number[], sold: boolean): Promise<boolean>;
   saveArms(reset: boolean): Promise<boolean>;
+  /** What staff wrote on a piece */
+  piece(slot: SlotRef, drawable: number): Promise<StaffPiece>;
+  write(slot: SlotRef, drawable: number, writing: StaffWriting): Promise<boolean>;
 }
 
 /** Staff mode of a clothing store (feature staffMode): Lua and the server decide, this keeps what they answered */
 export function useStaff(applyUpdate: EditorActions['applyUpdate']): Staff {
   const [mode, setMode] = useState({ on: false, stock: false });
   const [slots, setSlots] = useState<Record<string, ReadonlySet<number>>>({});
+  const [kept, setKept] = useState<Record<string, ReadonlySet<number>>>({});
   const [arms, setArms] = useState<StaffArms>();
   // Only the newest answer about a top counts: somebody runs along the tape
   const asked = useRef(0);
@@ -37,6 +43,7 @@ export function useStaff(applyUpdate: EditorActions['applyUpdate']): Staff {
       const { appearanceSettings, appearanceData } = answer;
       if (appearanceSettings && appearanceData) applyUpdate({ appearanceSettings, appearanceData });
       setSlots({});
+      setKept({});
       setArms(undefined);
       setMode({ on, stock: answer.stock });
       return true;
@@ -49,7 +56,19 @@ export function useStaff(applyUpdate: EditorActions['applyUpdate']): Staff {
     const answer: StaffSlot = await post('appearance_staff_slot', { kind: slot.kind, id: slot.id });
     if (mine !== asked.current) return;
     setSlots(current => ({ ...current, [slotKey(slot)]: new Set(answer.hidden) }));
+    setKept(current => ({ ...current, [slotKey(slot)]: new Set(answer.limited) }));
     setArms(answer.arms);
+  }, []);
+
+  const piece = useCallback(
+    (slot: SlotRef, drawable: number) => post('appearance_staff_piece', { kind: slot.kind, id: slot.id, drawable }),
+    [],
+  );
+
+  const write = useCallback(async (slot: SlotRef, drawable: number, writing: StaffWriting) => {
+    const answer = await post('appearance_staff_save_piece', { kind: slot.kind, id: slot.id, drawable, ...writing });
+    if (answer.success) setKept(current => ({ ...current, [slotKey(slot)]: new Set(answer.limited) }));
+    return answer.success;
   }, []);
 
   const sell = useCallback(async (slot: SlotRef, drawables: readonly number[], sold: boolean) => {
@@ -77,7 +96,18 @@ export function useStaff(applyUpdate: EditorActions['applyUpdate']): Staff {
   );
 
   return useMemo(
-    () => ({ ...mode, hidden: slot => slots[slotKey(slot)], arms, turn, load, sell, saveArms }),
-    [mode, slots, arms, turn, load, sell, saveArms],
+    () => ({
+      ...mode,
+      hidden: slot => slots[slotKey(slot)],
+      limited: slot => kept[slotKey(slot)],
+      arms,
+      turn,
+      load,
+      sell,
+      saveArms,
+      piece,
+      write,
+    }),
+    [mode, slots, kept, arms, turn, load, sell, saveArms, piece, write],
   );
 }
