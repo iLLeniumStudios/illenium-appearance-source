@@ -7,7 +7,21 @@
       "install": "bun install",
       "build": "bun run build",
       "output": "web/dist/default",
-      "smoke": { "localeKeys": ["faceFeatures.nose.title", "faceFeatures.cheeks.title", "faceFeatures.chin.title"] }
+      "smoke": {
+        "localeKeys": [
+          "faceFeatures.nose.title",
+          "faceFeatures.cheeks.title",
+          "faceFeatures.chin.title"
+        ]
+      }
+    },
+    {
+      "name": "classic",
+      "description": "The UI of illenium-appearance 6.x (React), for servers that want to keep it",
+      "path": "variants/classic",
+      "install": "bun install",
+      "build": "bun run build",
+      "output": "variants/classic/dist"
     }
   ]
 }

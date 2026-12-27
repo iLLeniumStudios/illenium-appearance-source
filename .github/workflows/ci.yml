@@ -15,6 +15,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Unit tests (default UI)
         run: bun run test
+      - name: Unit tests (classic UI)
+        run: cd variants/classic && bun install && bun run test
       - name: Lint (default UI)
         run: bun run lint
       - name: Build every variant (type checks included)

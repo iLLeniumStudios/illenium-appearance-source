@@ -1,0 +1,3 @@
+[run]
+# Run package bins (tsc, vite) on Bun instead of Node.
+bun = true

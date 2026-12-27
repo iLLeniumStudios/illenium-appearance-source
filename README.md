@@ -7,6 +7,7 @@ UI Source for illenium-appearance. NO SUPPORT IS PROVIDED FOR THIS. You're on yo
 | Path | What |
 | --- | --- |
 | `web/` | The UI (React, variant `default`): character creator, clothing stores, barber, surgeon, tattoo parlour, wardrobe and outfits, on NUI API 2 |
+| `variants/classic/` | The UI of 6.x (React, variant `classic`), kept for servers that prefer it; bug fixes only |
 | `illume/` | Illume, the illenium design kit (tokens, stylesheet, fonts, React primitives) the UI is built from; MIT, self-contained, synced by `scripts/sync-illume.js` |
 | `loader/index.html` | The resource's `ui_page`: asks Lua which variant the server uses and opens it |
 | `contract/` | NUI contract: TypeScript types (6.x contract and NUI API 2), the mock NUI and its captured data |
@@ -15,7 +16,7 @@ UI Source for illenium-appearance. NO SUPPORT IS PROVIDED FOR THIS. You're on yo
 | `scripts/` | Build, mock server, smoke test, Illume sync |
 
 The server picks one variant for everyone: `Config.UI` in the resource's `shared/config.lua`, or the replicated convar
-`setr illenium-appearance:ui <variant>` in server.cfg. This repository ships one, `default`; a server can add its own
+`setr illenium-appearance:ui <variant>` in server.cfg. This repository ships `default` and `classic`; a server can add its own
 (see [Adding a UI variant](#adding-a-ui-variant)).
 
 ## Building
