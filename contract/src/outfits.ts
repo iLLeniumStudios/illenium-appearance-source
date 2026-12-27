@@ -6,6 +6,8 @@ export type EditorOutfitSource =
   | "job"
   | "gang"
   | "starter"
+  /** A clothing store sells it (staff mode); trying it on puts its pieces into the cart */
+  | "store"
   /** Menu `locker`: the character's own saved clothes; `name` is empty, the UI names it */
   | "own";
 
@@ -26,7 +28,7 @@ export interface EditorOutfit {
 
 /** `appearance_get_outfits`: the outfits for the current ped model */
 export interface EditorOutfitList {
-  /** Player outfits first (`source` "player"; these can be updated), then the job / gang outfits the player may wear */
+  /** Outfits of the store, then player outfits (`source` "player"; these can be updated), then the job / gang outfits the player may wear */
   outfits: EditorOutfit[];
   /** Player outfits the character has saved, every model included */
   saved: number;

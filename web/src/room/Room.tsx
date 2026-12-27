@@ -424,7 +424,14 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
           onOpen={openSection}
         />
         {outfits && (
-          <Lineup key={data.model} only={only} list={rows} foot={foot} view={view} onLeave={() => void leave()} />
+          <Lineup
+            key={`${data.model}:${staff.on}`}
+            only={only}
+            list={rows}
+            foot={foot}
+            view={view}
+            onLeave={() => void leave()}
+          />
         )}
         <aside className={cx('rm-list', only && 'is-outfits')} aria-label={ui.shell.sections}>
           <header>

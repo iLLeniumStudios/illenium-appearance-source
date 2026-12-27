@@ -42,6 +42,8 @@ export interface StaffGroup {
 export interface StaffWriting {
   name?: string;
   price?: number;
+  /** "#rrggbb" for the colour filter; absent: the colour of its picture, if it has one */
+  colour?: string;
   /** Only these jobs and gangs are offered the piece; both empty: everybody */
   jobs: string[];
   gangs: string[];
@@ -54,6 +56,9 @@ export interface StaffPiece extends StaffWriting {
   /** Every job and gang of the server */
   groups: StaffGroup[];
 }
+
+/** notSold: it has a piece this store does not sell */
+export type StaffOutfitError = "invalid" | "exists" | "limit" | "notSold" | "failed";
 
 export interface NuiCallbacksStaff {
   /** While it is on, the settings also hold the pieces the store does not sell */
@@ -68,6 +73,9 @@ export interface NuiCallbacksStaff {
     request: { kind: ThumbnailKind; id: number; drawable: number } & StaffWriting;
     response: { success: boolean; limited?: number[] };
   };
+  /** The worn clothes become an outfit the store sells: listed by `appearance_get_outfits` with source "store" */
+  appearance_staff_save_outfit: { request: { name: string }; response: { success: boolean; id?: string; error?: StaffOutfitError } };
+  appearance_staff_delete_outfit: { request: { id: string }; response: { success: boolean } };
   /** The worn arms become the arms of the worn top; `reset` forgets what staff chose for it */
   appearance_staff_arms: { request: { reset?: boolean }; response: StaffArmsResponse };
 }

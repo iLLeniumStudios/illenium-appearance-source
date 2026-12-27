@@ -35,6 +35,7 @@ it.each([' ', 'Enter'])('a locker room wears the chosen uniform with %j (A and S
     clothesOff: { head: false, body: false, bottom: false },
     display: { menu: 'locker' },
     has: (feature: string) => feature === 'outfitsInEditor',
+    staff: { on: false, stock: false },
     keysRef,
   } as unknown as RoomContextValue;
   const root = createRoot(document.body.appendChild(document.createElement('div')));

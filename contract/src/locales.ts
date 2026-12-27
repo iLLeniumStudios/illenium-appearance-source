@@ -263,6 +263,7 @@ export interface UiStrings {
     /** "Usually %s" */
     usually: string;
     wrongPrice: string;
+    colour: string;
     onlyFor: string;
     everybody: string;
     findGroup: string;
@@ -271,6 +272,15 @@ export interface UiStrings {
     save: string;
     /** Mark on a piece that is kept for some jobs */
     limited: string;
+    /** Heading of the outfits the store sells */
+    storeOutfits: string;
+    sellLook: string;
+    outfitSaved: string;
+    unsell: string;
+    /** "Take %s off sale?" */
+    unsellTitle: string;
+    unsellBody: string;
+    outfitErrors: { invalid: string; exists: string; limit: string; notSold: string };
     sources: { forced: string; staff: string; config: string; auto: string; review: string; none: string };
     failed: string;
   };

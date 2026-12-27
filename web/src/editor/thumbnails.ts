@@ -50,6 +50,8 @@ interface SlotImages {
   pages: Set<number>;
   entries: Map<number, ThumbnailEntry>;
   prices: Map<number, number>;
+  /** Colours staff gave pieces, over the measured ones */
+  marked: Map<number, string>;
   namePages: Set<number>;
   names: Map<number, string>;
 }
@@ -92,7 +94,14 @@ export class ThumbnailStore {
     const key = `${kind}:${id}`;
     let images = this.slots.get(key);
     if (!images) {
-      images = { pages: new Set(), entries: new Map(), prices: new Map(), namePages: new Set(), names: new Map() };
+      images = {
+        pages: new Set(),
+        entries: new Map(),
+        prices: new Map(),
+        marked: new Map(),
+        namePages: new Set(),
+        names: new Map(),
+      };
       this.slots.set(key, images);
     }
     return images;
@@ -112,6 +121,7 @@ export class ThumbnailStore {
           images.count = result.count;
           for (const entry of result.entries ?? []) images.entries.set(entry.drawable, entry);
           for (const { drawable, price } of result.prices ?? []) images.prices.set(drawable, price);
+          images.marked = new Map(result.marked?.map(({ drawable, colour }) => [drawable, colour]));
           this.changed();
         })
         .catch(error => {
@@ -188,13 +198,16 @@ export class ThumbnailStore {
 
   /** Main colours of a drawable by texture, where the capture measured them */
   colours(slot: ImageRef, drawable: number): Readonly<Record<string, string>> | undefined {
-    return this.slots.get(`${slot.kind}:${slot.id}`)?.entries.get(drawable)?.colours;
+    const images = this.slots.get(`${slot.kind}:${slot.id}`);
+    const marked = images?.marked.get(drawable);
+    return marked ? { 0: marked } : images?.entries.get(drawable)?.colours;
   }
 
   /** Whether any loaded drawable of the slot has a measured colour (else there is nothing to filter by) */
   hasColours(slot: ImageRef): boolean {
-    for (const entry of this.slots.get(`${slot.kind}:${slot.id}`)?.entries.values() ?? [])
-      if (entry.colours) return true;
+    const images = this.slots.get(`${slot.kind}:${slot.id}`);
+    if (images?.marked.size) return true;
+    for (const entry of images?.entries.values() ?? []) if (entry.colours) return true;
     return false;
   }
 

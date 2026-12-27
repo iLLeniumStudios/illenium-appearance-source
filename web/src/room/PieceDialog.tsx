@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { StaffGroup, StaffPiece } from '@illenium-appearance/contract';
 import { Button, Dialog, formatMoney, LoadingState, parseMoney, TextField, useToast } from '@illume';
 import type { SlotRef } from '../editor/appearance';
+import { MAIN_COLOURS } from '../editor/colours';
 import { fmt, useLocales } from '../locales/i18n';
 import { useRoom } from './context';
 import { useAction } from './hooks';
@@ -31,6 +32,7 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
   const [piece, setPiece] = useState<StaffPiece>();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [colour, setColour] = useState<string>();
   const [only, setOnly] = useState<ReadonlySet<string>>(new Set());
   const [find, setFind] = useState('');
   const { kind, id } = slot;
@@ -45,6 +47,7 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
         setPiece(answer);
         setName(answer.name ?? '');
         setPrice(answer.price === undefined ? '' : String(answer.price));
+        setColour(answer.colour);
         setOnly(new Set([...answer.jobs.map(job => `job:${job}`), ...answer.gangs.map(gang => `gang:${gang}`)]));
       })
       .catch(error => {
@@ -72,6 +75,7 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
         .write(slot, drawable, {
           name: name.trim() || undefined,
           price: money.ok ? money.value : undefined,
+          colour,
           jobs: named('job'),
           gangs: named('gang'),
         })
@@ -107,7 +111,7 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
     group =>
       only.has(idOf(group)) || group.label.toLowerCase().includes(words) || group.name.toLowerCase().includes(words),
   );
-  const written = name.trim() !== '' || price.trim() !== '' || only.size > 0;
+  const written = name.trim() !== '' || price.trim() !== '' || colour !== undefined || only.size > 0;
 
   return (
     <Dialog
@@ -124,6 +128,7 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
             onClick={() => {
               setName('');
               setPrice('');
+              setColour(undefined);
               setOnly(new Set());
             }}
           >
@@ -161,6 +166,21 @@ export function PieceDialog({ slot, drawable, name: title, onClose }: PieceDialo
               onChange={event => setPrice(event.target.value)}
             />
           )}
+          <div className="rm-write__only" role="group" aria-label={ui.staff.colour}>
+            <b>{ui.staff.colour}</b>
+            <div className="rm-write__dots">
+              {MAIN_COLOURS.map((main, position) => (
+                <button
+                  key={main}
+                  type="button"
+                  style={{ background: main }}
+                  aria-pressed={colour === main}
+                  aria-label={fmt(ui.grid.colour, position + 1, MAIN_COLOURS.length)}
+                  onClick={() => setColour(colour === main ? undefined : main)}
+                />
+              ))}
+            </div>
+          </div>
           <div className="rm-write__only" role="group" aria-label={ui.staff.onlyFor}>
             <b>{ui.staff.onlyFor}</b>
             {groups.length >= FIND_FROM && (

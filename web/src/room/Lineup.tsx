@@ -49,7 +49,7 @@ interface LineupProps {
 export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupProps) {
   const locales = useLocales();
   const { ui, outfits: strings } = locales;
-  const { editor, actions, has, display, clothesOff } = useRoom();
+  const { editor, actions, has, display, clothesOff, staff } = useRoom();
   const toast = useToast();
   const confirm = useConfirm();
   const { busy, run } = useAction();
@@ -68,7 +68,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
   const [starting, setStarting] = useState<EditorOutfit[]>();
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<string>();
-  const [naming, setNaming] = useState<'new' | 'old'>();
+  const [naming, setNaming] = useState<'new' | 'old' | 'sell'>();
   const [dialog, setDialog] = useState<'share' | 'import'>();
   const [taken, setTaken] = useState<ReadonlySet<string>>(new Set());
   const [before] = useState(() => ({ components: editor.data.components, props: editor.data.props }));
@@ -111,7 +111,10 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
   );
   const current: Entry | undefined = entries[at];
   const outfit = current?.outfit;
-  const own = outfit?.source === 'player' ? outfit : undefined;
+  // Staff mode is about the store: the player's own outfits rest meanwhile
+  const selling = staff.on && staff.stock;
+  const own = outfit?.source === 'player' && !staff.on ? outfit : undefined;
+  const sold = outfit?.source === 'store' && selling ? outfit : undefined;
   const work = outfit?.source === 'job' || outfit?.source === 'gang' ? outfit : undefined;
   const nameOf = (entry: Entry) =>
     !entry.outfit ? ui.room.now : entry.outfit.source === 'own' ? ui.room.ownClothes : entry.outfit.name;
@@ -207,7 +210,8 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
 
   const nakedLook = clothesOff.head || clothesOff.body || clothesOff.bottom;
   const full = !!saved && saved.saved >= saved.max;
-  const canSave = listed && !locker && !nakedLook;
+  const canSave = listed && !locker && !nakedLook && !staff.on;
+  const canSell = selling && !sold && !nakedLook;
 
   const attempt = (id: string, task: () => Promise<void>) =>
     run(id, async () => {
@@ -233,7 +237,19 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
     const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
     if (name === '') return;
     void attempt('name', async () => {
-      if (naming === 'new') {
+      if (naming === 'sell') {
+        const result = await post('appearance_staff_save_outfit', { name });
+        if (!result.success || !result.id) {
+          const { error = 'failed' } = result;
+          toast.show({ kind: 'error', message: error === 'failed' ? ui.staff.failed : ui.staff.outfitErrors[error] });
+          return;
+        }
+        toast.show({ kind: 'success', message: ui.staff.outfitSaved });
+        await refresh();
+        // The ped wears it already
+        onPed.current = result.id;
+        setFocus(result.id);
+      } else if (naming === 'new') {
         const result = await post('appearance_save_outfit', { name });
         if (!keep(result, strings.saved)) return;
         const added = result.outfits.find(entry => entry.source === 'player' && entry.name === name);
@@ -293,6 +309,24 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
       await refresh();
     });
   };
+  const unsell = async (target: EditorOutfit) => {
+    const ok = await confirm({
+      title: fmt(ui.staff.unsellTitle, target.name),
+      message: ui.staff.unsellBody,
+      confirmLabel: ui.staff.unsell,
+      danger: true,
+    });
+    if (!ok) return;
+    await attempt('unsell', async () => {
+      const { success } = await post('appearance_staff_delete_outfit', { id: target.id });
+      if (!success) {
+        toast.show({ kind: 'error', message: ui.staff.failed });
+        return;
+      }
+      setFocus((entries[at + 1] ?? entries[at - 1])?.id);
+      await refresh();
+    });
+  };
   const take = (target: EditorOutfit) =>
     attempt('take', async () => {
       const result = await post('appearance_issue_outfit', { id: target.id });
@@ -328,7 +362,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
     const next = entries.find(entry => (entry.outfit?.grade ?? -1) === grade);
     if (next) setFocus(next.id);
   };
-  const canTake = work && has('issuedOutfits') && !locked;
+  const canTake = work && has('issuedOutfits') && !locked && !staff.on;
 
   useRoomKeys(event => {
     if (naming) {
@@ -345,6 +379,8 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
     // Space too: A on a controller
     else if (only && (key === 'Enter' || key === ' ')) finish();
     else if (failed && key === 'r') void refresh();
+    else if (key === 'n' && canSell) setNaming('sell');
+    else if (key === 'Delete' && sold) void unsell(sold);
     else if (key === 'n' && own && manage) setNaming('old');
     else if (key === 'n' && !outfit && canSave && !full) setNaming('new');
     else if (key === 'g' && own && manage) setDialog('share');
@@ -368,6 +404,11 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
     chosen.current?.scrollIntoView({ block: 'nearest' });
   }, [currentId, dressed]);
 
+  const headings: Partial<Record<EditorOutfit['source'], string>> = {
+    store: ui.staff.storeOutfits,
+    player: ui.outfits.saved,
+    starter: locales.starterOutfits.title,
+  };
   const rows = (
     <>
       {loading && (
@@ -380,11 +421,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
         const on = index === at;
         return (
           <li key={entry.id}>
-            {heading !== undefined && (
-              <h3>
-                {heading || (entry.outfit?.source === 'starter' ? locales.starterOutfits.title : ui.outfits.work)}
-              </h3>
-            )}
+            {heading !== undefined && <h3>{heading || headings[entry.outfit?.source ?? 'job'] || ui.outfits.work}</h3>}
             <div className={cx('rm-row', on && 'is-on', entry.outfit?.locked && 'is-locked')} style={{ height: 50 }}>
               <button
                 ref={on ? chosen : undefined}
@@ -413,7 +450,7 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
           </li>
         );
       })}
-      {!loading && (manage || has('randomOutfit')) && !locker && (
+      {!loading && (manage || has('randomOutfit')) && !locker && !staff.on && (
         <li className="rm-row__tools">
           {manage && listed && (
             <Quiet onClick={() => setDialog('import')}>
@@ -539,6 +576,16 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
                   {full ? strings.errors.limit : ui.outfits.saveAs}
                 </Quiet>
               )}
+              {canSell && (
+                <Quiet hotkey="N" onClick={() => setNaming('sell')}>
+                  {ui.staff.sellLook}
+                </Quiet>
+              )}
+              {sold && (
+                <Quiet hotkey="Del" danger onClick={() => void unsell(sold)}>
+                  {ui.staff.unsell}
+                </Quiet>
+              )}
               {own && manage && (
                 <Quiet hotkey="Del" danger onClick={() => void remove(own)}>
                   {ui.outfits.delete}
@@ -581,7 +628,9 @@ export function Lineup({ only, list: listPlace, foot, view, onLeave }: LineupPro
 /** A new group of the list starts here: its name ("" for one the page names itself), else undefined */
 function headingOf(entry: Entry, previous: Entry | undefined): string | undefined {
   const outfit = entry.outfit;
-  if (!outfit || outfit.source === 'own' || outfit.source === 'player') return undefined;
+  if (!outfit || outfit.source === 'own') return undefined;
+  // The player's own need a heading only below the store's
+  if (outfit.source === 'player') return previous?.outfit?.source === 'store' ? '' : undefined;
   if (previous?.outfit?.source === outfit.source && previous.outfit.group === outfit.group) return undefined;
   return outfit.group ?? '';
 }

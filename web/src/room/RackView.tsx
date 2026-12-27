@@ -236,7 +236,7 @@ export function RackView({ rack }: { rack: Rack }) {
       ))}
     </div>
   );
-  const dots = tinted && image && thumbnails.enabled && thumbnails.hasColours(image) && (
+  const dots = tinted && image && thumbnails.hasColours(image) && (
     <div className="rm-dots" role="group" aria-label={ui.grid.colours}>
       {MAIN_COLOURS.map((colour, position) => (
         <button

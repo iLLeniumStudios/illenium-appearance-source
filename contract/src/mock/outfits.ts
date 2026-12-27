@@ -29,6 +29,11 @@ const OUTFITS: MockOutfit[] = [
   { id: "gang:ballas:1", name: "Colors", source: "gang", group: "Ballas", components: [[4, 5, 2], [6, 9, 0], [8, 15, 0], [11, 14, 7]], props: [] },
 ];
 
+const STORE_OUTFITS: MockOutfit[] = [
+  { id: "store:1", name: "Weekend", source: "store", components: [[4, 4, 0], [6, 7, 0], [8, 15, 0], [11, 16, 0]], props: [] },
+  { id: "store:2", name: "First day at work", source: "store", components: [[4, 10, 0], [6, 10, 0], [8, 10, 0], [11, 23, 0]], props: [[1, 5, 0]] },
+];
+
 const JOB_OUTFITS: MockOutfit[] = [
   { id: "job:police:1", name: "Cadet", source: "job", group: "Police", grade: 0, gradeLabel: "Recruit", components: [[4, 35, 0], [6, 25, 0], [8, 58, 0], [11, 55, 0]], props: [] },
   { id: "job:police:2", name: "Patrol", source: "job", group: "Police", grade: 1, gradeLabel: "Officer", components: [[4, 35, 0], [6, 25, 0], [8, 58, 0], [11, 55, 0]], props: [[0, 46, 0]] },
@@ -68,7 +73,7 @@ export function editorOutfitHandlers(
     if (menu === "locker") return [OWN, ...(amount === "none" ? [] : JOB_OUTFITS)];
     if (amount === "none") return [];
     // An outfit room has no uniforms, the clothing editor does
-    return menu === "outfits" ? OUTFITS.filter((outfit) => outfit.source === "player") : [...OUTFITS, ...JOB_OUTFITS.slice(0, 2)];
+    return menu === "outfits" ? OUTFITS.filter((outfit) => outfit.source === "player") : [...(menu === "clothing" ? STORE_OUTFITS : []), ...OUTFITS, ...JOB_OUTFITS.slice(0, 2)];
   };
   const outfits = structuredClone(listed());
   if (amount === "many" && menu !== "locker")
@@ -110,6 +115,26 @@ export function editorOutfitHandlers(
       appearanceData: structuredClone(data.appearanceData),
     }),
     appearance_get_outfits: list,
+    appearance_staff_save_outfit: ({ name }) => {
+      const sold = outfits.filter((outfit) => outfit.source === "store");
+      if (name.trim() === "") return { success: false, error: "invalid" };
+      if (sold.some((outfit) => outfit.name.toLowerCase() === name.trim().toLowerCase())) return { success: false, error: "exists" };
+      const { components, props } = ped.current;
+      const added: MockOutfit = {
+        id: `store:${nextId++}`,
+        name: name.trim(),
+        source: "store",
+        components: components.map((entry) => [entry.component_id, entry.drawable, entry.texture]),
+        props: props.map((entry) => [entry.prop_id, entry.drawable, entry.texture]),
+      };
+      outfits.splice(sold.length, 0, added);
+      return { success: true, id: added.id };
+    },
+    appearance_staff_delete_outfit: ({ id }) => {
+      const index = outfits.findIndex((outfit) => outfit.id === id && outfit.source === "store");
+      if (index !== -1) outfits.splice(index, 1);
+      return { success: index !== -1 };
+    },
     appearance_rename_outfit: ({ id, name }) => {
       const outfit = outfits.find((candidate) => candidate.id === id && candidate.source === "player");
       const trimmed = typeof name === "string" ? name.trim() : "";

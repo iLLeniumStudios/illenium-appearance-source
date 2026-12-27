@@ -109,6 +109,8 @@ export interface ThumbnailPage {
   count: number;
   /** Every drawable of the range, in clothing stores that price per piece (feature `cart`); free pieces cost 0 */
   prices?: ThumbnailPrice[];
+  /** Colours ("#rrggbb") staff gave pieces, for the whole slot; they count over the measured `colours` */
+  marked?: { drawable: number; colour: string }[];
 }
 
 export interface ThumbnailRequest {

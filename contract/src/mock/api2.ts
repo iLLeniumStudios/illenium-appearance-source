@@ -179,8 +179,8 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
         { type: "gang", name: "families", label: "The Families" },
       ],
     }),
-    appearance_staff_save_piece: ({ kind, id, drawable, name, price, jobs, gangs }) => {
-      written.set(`${kind}:${id}:${drawable}`, { name, price, jobs, gangs });
+    appearance_staff_save_piece: ({ kind, id, drawable, ...writing }) => {
+      written.set(`${kind}:${id}:${drawable}`, writing);
       return { success: true, limited: limitedOf(kind, id) };
     },
     appearance_staff_arms: ({ reset }) => {
@@ -220,7 +220,8 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
         const colours = kind === "overlay" ? undefined : Object.fromEntries(textures.map((texture) => [texture, mainColour(drawable, texture)]));
         entries.push({ drawable, url: garmentUrl(kind, id, drawable, 0), textures, ...(colours && { colours }) });
       }
-      return menu === "clothing" ? { entries, count, prices: prices.map((entry) => ({ ...entry, price: written.get(`${kind}:${id}:${entry.drawable}`)?.price ?? entry.price })) } : { entries, count };
+      const marked = [...written].flatMap(([key, { colour }]) => (colour && key.startsWith(`${kind}:${id}:`) ? [{ drawable: Number(key.split(":")[2]), colour }] : []));
+      return menu === "clothing" ? { entries, count, marked, prices: prices.map((entry) => ({ ...entry, price: written.get(`${kind}:${id}:${entry.drawable}`)?.price ?? entry.price })) } : { entries, count };
     },
     appearance_get_thumbnail: ({ kind, id, drawable, texture }) => (hasImage(kind, id, drawable) ? { url: garmentUrl(kind, id, drawable, texture) } : {}),
     appearance_get_thumbnail_preload: ({ radius = 4 }) => {
