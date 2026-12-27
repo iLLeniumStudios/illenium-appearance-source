@@ -15,6 +15,7 @@ import type {
   TattooList,
 } from "./appearance";
 import type { DraftNotice, EditorMenu, NuiCallbacksV2 } from "./api2";
+import type { InterfaceMessages, NuiCallbacksInterface } from "./interface";
 import type { NuiCallbacksStaff } from "./staff";
 import type { NuiCallbacksStudio, StudioMessages } from "./studio";
 import type { Locales } from "./locales";
@@ -63,6 +64,8 @@ export type UIFeature =
   | "outfitRooms"
   // Staff in a clothing store: its stock and the arms of the tops (staff.ts)
   | "staffMode"
+  // Menus, dialogs, notices, key hints and progress bars (interface.ts)
+  | "interface"
   // Capture studio panel (studio.ts)
   | "studio";
 
@@ -93,6 +96,7 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "outfitFigures",
   "outfitRooms",
   "staffMode",
+  "interface",
   "studio",
 ];
 
@@ -159,7 +163,7 @@ type Empty = Record<string, never>;
  * Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with.
  * NUI API 2 callbacks (api2.ts) are included; a 6.x resource answers them with `1` or not at all.
  */
-export interface NuiCallbacks extends NuiCallbacksV2, NuiCallbacksStaff, NuiCallbacksStudio {
+export interface NuiCallbacks extends NuiCallbacksV2, NuiCallbacksStaff, NuiCallbacksInterface, NuiCallbacksStudio {
   appearance_get_ui: { request: Empty; response: GetUIResponse };
   appearance_ui_ready: { request: UIReadyRequest; response: 1 };
   appearance_get_locales: { request: Empty; response: Locales };
@@ -244,7 +248,7 @@ export interface DisplayPayload {
 }
 
 /** Every Lua -> NUI message: `window` receives a MessageEvent whose data is `{ type, payload }`. */
-export interface NuiMessages extends StudioMessages {
+export interface NuiMessages extends StudioMessages, InterfaceMessages {
   appearance_display: DisplayPayload;
   appearance_hide: Empty;
   /** The size of the interface changed (`ThemeConfiguration.scale`), also while an editor is open */

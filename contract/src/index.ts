@@ -8,5 +8,6 @@ export * from "./outfits";
 export * from "./runtime";
 export * from "./theme";
 export * from "./staff";
+export * from "./interface";
 export * from "./studio";
 export * from "./thumbnails";

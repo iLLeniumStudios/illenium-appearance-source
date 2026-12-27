@@ -2250,3 +2250,169 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* ---- Menus, hints and progress outside the editor (Config.Interface) ---- */
+.rm-menu {
+  width: 400px;
+}
+
+.rm-menu > header .il-btn {
+  margin-left: -10px;
+}
+
+.rm-menu__find {
+  flex: none;
+  margin: 0 20px 12px;
+}
+
+.rm .rm-menu .rm-row__go {
+  min-height: 56px;
+  padding-block: 9px;
+}
+
+.rm .rm-menu .rm-row__go:disabled {
+  color: var(--il-text-muted);
+  cursor: default;
+}
+
+.rm-menu .rm-row__go > svg:last-child:not(:first-child) {
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+.rm-menu .rm-row.is-on svg {
+  color: inherit !important;
+}
+
+.rm-menu__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-menu__words small {
+  display: block;
+  margin-top: 3px;
+  color: var(--il-text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.rm-menu .is-on small {
+  color: inherit;
+}
+
+.rm-menu > footer {
+  flex: none;
+  padding: 12px 20px 16px;
+}
+
+.rm-hint,
+.rm-doing {
+  position: absolute;
+  z-index: 5;
+  background: rgba(var(--il-surface-rgb), 0.86);
+  color: var(--il-text);
+  font: 700 20px / 1.15 var(--il-font-display);
+  animation: rm-rise 200ms var(--il-ease) backwards;
+}
+
+.rm-hint {
+  top: 50%;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 380px;
+  padding: 12px 16px;
+  translate: 0 -50%;
+}
+
+.rm-hint[data-at^='left'] {
+  right: auto;
+  left: 24px;
+}
+
+.rm-hint[data-at^='top'],
+.rm-hint[data-at^='bottom'] {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.rm-hint[data-at^='top'] {
+  top: 24px;
+}
+
+.rm-hint[data-at^='bottom'] {
+  top: auto;
+  bottom: 24px;
+}
+
+.rm-hint .il-kbd {
+  height: 28px;
+  min-width: 28px;
+  font-size: 15px;
+}
+
+.rm-doing {
+  bottom: 96px;
+  left: 50%;
+  width: 380px;
+  padding: 14px 18px 18px;
+  translate: -50% 0;
+}
+
+.rm-doing > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.rm-doing i {
+  display: block;
+  height: 6px;
+  background: rgba(128, 132, 145, 0.35);
+}
+
+.rm-doing i i {
+  background: var(--il-accent);
+  transform-origin: left;
+  animation: rm-fill linear both;
+}
+
+@keyframes rm-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Outside the editor the notices go where Config.NotifyOptions says */
+:root:not([data-editing]) .ap-root .il-toasts {
+  top: 24px;
+  right: 24px;
+  bottom: auto;
+}
+
+:root:not([data-editing])[data-notices*='left'] .ap-root .il-toasts {
+  right: auto;
+  left: 24px;
+}
+
+:root:not([data-editing]):is([data-notices='top'], [data-notices='bottom']) .ap-root .il-toasts {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+
+:root:not([data-editing])[data-notices^='bottom'] .ap-root .il-toasts {
+  top: auto;
+  bottom: 24px;
+}
+
+:root:not([data-editing])[data-notices^='center'] .ap-root .il-toasts {
+  top: 50%;
+  translate: 0 -50%;
+}

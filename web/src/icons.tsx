@@ -82,3 +82,9 @@ export const IconPiece = icon(<path d="M4 8l8-4 8 4v8l-8 4-8-4zm0 0 8 4 8-4m-8 4
 export const IconBadge = icon(<path d="M5 4h14v16l-7-4-7 4z" />);
 export const IconGrid = icon(<path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" />);
 export const IconNumbers = icon(<path d="M4 5h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 15h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z" />);
+export const IconSave = icon(<path d="M4 4h12l4 4v12H4zM8 4v5h7V4M8 20v-6h8v6" />);
+export const IconSuitcase = icon(<path d="M3 8h18v12H3zM9 8V4h6v4M8 8v12M16 8v12" />);
+export const IconBriefcase = icon(<path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18M12 12v3" />);
+export const IconCode = icon(<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2v2h-2zm4 4h2v2h-2zm0-4h2M14 18v2" />);
+export const IconHand = icon(<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6-3 0-4.5-1.3-6-4l-2.5-4.5c.8-1 2-1 2.5.5" />);
+export const IconTakeOff = icon(<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />);

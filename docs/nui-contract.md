@@ -53,6 +53,7 @@ something a variant does not implement.
 | `viewShift` | always | Panels beside the ped: `appearance_set_view` | Moves the camera sideways |
 | `outfitFigures` | `Config.OutfitFigures.enabled` | Neighbouring outfits on live figures: `appearance_show_figures` | Puts them up beside the ped |
 | `outfitRooms` | `Config.OutfitsInEditor` | Editor menus `outfits` and `locker`: `appearance_wear_outfit` | Opens outfit and clothing rooms in the editor instead of an ox_lib menu |
+| `interface` | always | Menus, dialogs, notices, key hints and progress bars outside the editor (`contract/src/interface.ts`) | Uses the page instead of ox_lib, unless `Config.Interface` says `"ox_lib"` |
 | `staffMode` | `Config.StaffMode` and the player's ace, in clothing stores | `appearance_staff_*` (illenium-appearance `docs/nui-api.md`, "Staff mode") | Lets staff choose the stock of the store and the arms of the tops |
 | `thumbnails` | `Config.Thumbnails.enabled` | Clothing images from `appearanceSettings.thumbnails` (see [Thumbnails](#thumbnails)) | — |
 | `cart`, `paymentAccounts`, `thumbnailApi`, `clothingNames`, `drafts`, `outfitManagement`, `outfitSharing`, `issuedOutfits` | see [NUI API 2](#nui-api-2) | | |

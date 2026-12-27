@@ -15,6 +15,7 @@ import { LocalesContext, resolveLocales } from './locales/i18n';
 import en, { type AppLocales } from './locales/en';
 import { useEditor } from './editor/useEditor';
 import { Room } from './room/Room';
+import { Interface } from './menus/Interface';
 import { StudioPanel } from './studio/StudioPanel';
 
 /** This UI's name in appearance_ui_ready (the folder in web/dist) */
@@ -150,6 +151,7 @@ export function App() {
             />
           </ConfirmProvider>
         )}
+        <Interface editing={visit !== undefined} />
         {studio && <StudioPanel key={JSON.stringify(studio)} payload={studio} />}
       </LocalesContext.Provider>
     </UiProvider>
