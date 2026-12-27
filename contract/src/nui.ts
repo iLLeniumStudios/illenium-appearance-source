@@ -15,6 +15,7 @@ import type {
   TattooList,
 } from "./appearance";
 import type { DraftNotice, EditorMenu, NuiCallbacksV2 } from "./api2";
+import type { NuiCallbacksStaff } from "./staff";
 import type { NuiCallbacksStudio, StudioMessages } from "./studio";
 import type { Locales } from "./locales";
 import type {
@@ -60,6 +61,8 @@ export type UIFeature =
   | "outfitFigures"
   // Editor menus "outfits" and "locker": outfit and locker rooms open in the editor instead of a menu
   | "outfitRooms"
+  // Staff in a clothing store: its stock and the arms of the tops (staff.ts)
+  | "staffMode"
   // Capture studio panel (studio.ts)
   | "studio";
 
@@ -89,6 +92,7 @@ export const UI_FEATURES: readonly UIFeature[] = [
   "viewShift",
   "outfitFigures",
   "outfitRooms",
+  "staffMode",
   "studio",
 ];
 
@@ -155,7 +159,7 @@ type Empty = Record<string, never>;
  * Every NUI callback: posted as JSON to https://<resource>/<name>; `response` is the JSON body Lua answers with.
  * NUI API 2 callbacks (api2.ts) are included; a 6.x resource answers them with `1` or not at all.
  */
-export interface NuiCallbacks extends NuiCallbacksV2, NuiCallbacksStudio {
+export interface NuiCallbacks extends NuiCallbacksV2, NuiCallbacksStaff, NuiCallbacksStudio {
   appearance_get_ui: { request: Empty; response: GetUIResponse };
   appearance_ui_ready: { request: UIReadyRequest; response: 1 };
   appearance_get_locales: { request: Empty; response: Locales };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { cx, IconSearch, KeyCap } from '@illume';
+import type { SlotRef } from '../editor/appearance';
 import { useFavourites } from '../editor/favourites';
 import { filterPieces, isFiltered, NO_FILTER, type PieceFilter } from '../editor/filter';
 import { useGridMode } from '../editor/gridMode';
@@ -21,7 +22,9 @@ import { EDGE, FREE_LEFT, panelHeight, panelWidth } from './layout';
 import { Face, Note, OwnedMark, Quiet } from './parts';
 import { priceText } from './prices';
 import { NOTHING, type Rack } from './rack';
+import { StaffBar, useStaffDesk } from './StaffBar';
 import { Tape } from './Tape';
+import { hasStock } from './useStaff';
 import { Wall } from './Wall';
 
 /** Pieces around the chosen one whose names and prices are asked for ahead */
@@ -31,11 +34,16 @@ const TILE = 172;
 const NARROW = 800;
 /** Below this the palettes stand under each other too */
 const VERY_NARROW = 560;
+/** The staff bar under the wall, with its gap */
+const STAFF_HEIGHT = 136;
+/** Below this the arms stand under the stock */
+const STAFF_WIDE = 860;
+const STAFF_STACKED = { stock: 178, arms: 130 };
 
 /** One part of the body: a wall of pictures or the numbers on a tape, whichever the server and the player have */
 export function RackView({ rack }: { rack: Rack }) {
   const { ui } = useLocales();
-  const { editor, thumbnails, quote, has } = useRoom();
+  const { editor, thumbnails, quote, has, staff } = useRoom();
   useSyncExternalStore(thumbnails.subscribe, thumbnails.getVersion);
   const width = useStageWidth();
   const stageHeight = useStageHeight();
@@ -59,8 +67,12 @@ export function RackView({ rack }: { rack: Rack }) {
   const values = useStable(rack.values);
   const nameOf = (piece: number) =>
     piece < 0 ? undefined : (rack.name?.(piece) ?? (image && thumbnails.name(image, piece)));
+  const [onlyHidden, setOnlyHidden] = useState(false);
+  const slot = image && image.kind !== 'overlay' && hasStock({ kind: image.kind, id: image.id }) ? image : undefined;
+  const hiddenHere =
+    staff.on && staff.stock && slot ? staff.hidden({ kind: slot.kind as SlotRef['kind'], id: slot.id }) : undefined;
   const list = useStable(
-    filterPieces(values, filter, {
+    filterPieces(onlyHidden && hiddenHere ? values.filter(piece => hiddenHere.has(piece)) : values, filter, {
       favourites: pins,
       owned: rack.owned,
       groups: rack.groups,
@@ -69,6 +81,7 @@ export function RackView({ rack }: { rack: Rack }) {
     }),
   );
   const index = list.indexOf(value);
+  const desk = useStaffDesk(slot && { kind: slot.kind as SlotRef['kind'], id: slot.id }, value, list);
   const first = rack.nothing ? NOTHING : 0;
   const last = list.length - 1;
 
@@ -120,7 +133,8 @@ export function RackView({ rack }: { rack: Rack }) {
     if (typed.key(event.key)) return true;
     if (event.key === 'Enter') {
       flush();
-      return false;
+      if (desk.arms && !event.repeat) desk.saveArms();
+      return staff.on;
     }
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const row = pictures ? columns : 10;
@@ -138,6 +152,14 @@ export function RackView({ rack }: { rack: Rack }) {
       '/': () => search.current?.focus(),
     };
     if (!event.shiftKey) handlers.Backspace = rack.putBack;
+    if (desk.hidden) {
+      handlers.n = () => setOnlyHidden(!onlyHidden);
+      if (!event.repeat) handlers[' '] = desk.toggle;
+    }
+    if (desk.arms) {
+      handlers[','] = () => desk.stepArms(-1);
+      handlers['.'] = () => desk.stepArms(1);
+    }
     const handler = handlers[key];
     if (!handler) return false;
     handler();
@@ -147,7 +169,8 @@ export function RackView({ rack }: { rack: Rack }) {
   const describe = (piece: number) => {
     if (piece < 0) return ui.grid.none;
     const name = nameOf(piece);
-    return name ? `${fmt(ui.grid.item, piece)}, ${name}` : fmt(ui.grid.item, piece);
+    const words = [fmt(ui.grid.item, piece), name, hiddenHere?.has(piece) && ui.staff.notSold];
+    return words.filter(Boolean).join(', ');
   };
   const prices = {
     image,
@@ -251,18 +274,30 @@ export function RackView({ rack }: { rack: Rack }) {
     </Note>
   );
 
+  const bar = staff.on && (
+    <StaffBar
+      desk={desk}
+      value={value}
+      total={values.length}
+      onlyHidden={onlyHidden}
+      onOnlyHidden={() => setOnlyHidden(!onlyHidden)}
+      className={!pictures ? 'is-side' : panel < STAFF_WIDE ? 'is-below is-narrow' : 'is-below'}
+    />
+  );
+
   if (!pictures) {
     const room = width - 2 * (FREE_LEFT + 70);
     return (
       <>
-        <div className={cx('rm-tag', typed.wrong && 'is-wrong')}>
+        {bar}
+        <div className={cx('rm-tag', typed.wrong && 'is-wrong', hiddenHere?.has(value) && 'is-hidden')}>
           <span className="rm-tag__n il-num">
             {typed.typed !== '' ? <em className="is-typing">{typed.typed}</em> : value === NOTHING ? '–' : value}
           </span>
           <span className="rm-tag__what">
             {name && <span className="rm-oneline">{name}</span>}
             <b>
-              {priceText(value, prices) ??
+              {(hiddenHere?.has(value) ? ui.staff.notSold : priceText(value, prices)) ??
                 (value === rack.initial ? ui.grid.wearing : rack.owned?.has(value) ? ui.grid.owned : undefined)}
             </b>
           </span>
@@ -283,6 +318,7 @@ export function RackView({ rack }: { rack: Rack }) {
           onIndex={goTo}
           pins={pins}
           owned={rack.owned}
+          hidden={hiddenHere}
           initial={rack.initial}
           width={width}
           height={stageHeight}
@@ -302,8 +338,14 @@ export function RackView({ rack }: { rack: Rack }) {
     );
   }
 
+  const staffHeight =
+    !bar || !(desk.hidden || desk.arms)
+      ? 0
+      : panel >= STAFF_WIDE
+        ? STAFF_HEIGHT
+        : (desk.hidden ? STAFF_STACKED.stock : 0) + (desk.arms ? STAFF_STACKED.arms : 0);
   const dyeHeight = !dye ? 0 : rack.dyes.length === 0 ? 96 : panel < VERY_NARROW ? 372 : panel < NARROW ? 234 : 164;
-  const height = panelHeight(stageHeight) - 68 - (groups ? 56 : 0) - 146 - dyeHeight;
+  const height = panelHeight(stageHeight) - 68 - (groups ? 56 : 0) - 146 - dyeHeight - staffHeight;
   return (
     <section className="rm-shopwall" style={{ width: panel }} aria-label={rack.label}>
       <div className="rm-shopwall__top">
@@ -338,7 +380,12 @@ export function RackView({ rack }: { rack: Rack }) {
                 tabIndex={-1}
                 aria-selected={on}
                 aria-label={describe(piece)}
-                className={cx('rm-goods', on && 'is-on', piece === rack.initial && 'is-worn')}
+                className={cx(
+                  'rm-goods',
+                  on && 'is-on',
+                  piece === rack.initial && 'is-worn',
+                  hiddenHere?.has(piece) && 'is-hidden',
+                )}
                 style={style}
                 onClick={() => goTo(on && rack.nothing ? NOTHING : position)}
               >
@@ -382,6 +429,7 @@ export function RackView({ rack }: { rack: Rack }) {
         )}
       </div>
       {dye && <Dye rack={rack} className="is-below" />}
+      {bar}
     </section>
   );
 }

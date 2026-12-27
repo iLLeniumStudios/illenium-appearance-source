@@ -231,6 +231,32 @@ export interface UiStrings {
     showAll: string;
     share: string;
   };
+  /** Staff mode of the clothing stores */
+  staff: {
+    title: string;
+    /** Under the title while it is on */
+    note: string;
+    noStore: string;
+    done: string;
+    sold: string;
+    notSold: string;
+    /** Filter: only what is not sold */
+    onlyHidden: string;
+    sellAll: string;
+    hideAll: string;
+    /** "Take %d pieces off sale?" */
+    hideTitle: string;
+    hideBody: string;
+    /** "%d of %d sold here" */
+    count: string;
+    arms: string;
+    armsBack: string;
+    armsNext: string;
+    armsSave: string;
+    armsReset: string;
+    sources: { forced: string; staff: string; config: string; auto: string; review: string; none: string };
+    failed: string;
+  };
 }
 
 export interface Locales {

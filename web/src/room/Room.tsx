@@ -30,8 +30,9 @@ import { Act, Quiet } from './parts';
 import { buildRack } from './rack';
 import { RackView } from './RackView';
 import { TattooPanel } from './TattooPanel';
-import { Till } from './Till';
+import { StaffTill, Till } from './Till';
 import { useCameraOrbit } from './useCameraOrbit';
+import { useStaff } from './useStaff';
 
 const PRELOAD_RADIUS = 4;
 
@@ -251,9 +252,10 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
       : undefined;
 
   const keysRef = useRef<KeyHandler | undefined>(undefined);
+  const staff = useStaff(actions.applyUpdate);
   const context = useMemo<RoomContextValue>(
-    () => ({ editor, actions, clothesOff, display, has, thumbnails, quote, keysRef }),
-    [editor, actions, clothesOff, display, has, thumbnails, quote],
+    () => ({ editor, actions, clothesOff, display, has, thumbnails, quote, staff, keysRef }),
+    [editor, actions, clothesOff, display, has, thumbnails, quote, staff],
   );
 
   const { busy, run } = useAction();
@@ -299,15 +301,6 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
     if (ok) await post('appearance_exit');
   }, [config.enableExit, changed, only, confirm, ui]);
 
-  // Escape first ends what the open part is in the middle of (a typed number, naming an outfit)
-  useEscape(
-    () => {
-      if (!keysRef.current?.(new KeyboardEvent('keydown', { key: 'Escape' }))) void leave();
-    },
-    true,
-    { base: true },
-  );
-
   const putAllBack = useCallback(() => {
     if (!pieceChanged(initial, data)) return;
     for (const slot of changedSlots(initial, data, SLOTS)) void actions.changeSlot(slot, slotValue(initial, slot));
@@ -323,6 +316,25 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
     if (differs(initial.hair, data.hair)) void actions.changeHair(initial.hair);
     if (initial.eyeColor !== data.eyeColor) actions.changeEyeColor(initial.eyeColor);
   }, [initial, data, actions]);
+
+  const turnStaff = (on: boolean) => {
+    // What staff tried on goes back: only the choices stay
+    if (!on) putAllBack();
+    void run('staff', async () => {
+      if (!(await staff.turn(on).catch(() => false))) toast.show({ kind: 'error', message: ui.staff.failed });
+    });
+  };
+
+  // Escape first ends what the open part is in the middle of (a typed number, naming an outfit)
+  useEscape(
+    () => {
+      if (keysRef.current?.(new KeyboardEvent('keydown', { key: 'Escape' }))) return;
+      if (staff.on) turnStaff(false);
+      else void leave();
+    },
+    true,
+    { base: true },
+  );
 
   const accounts = quote.quote && quote.quote.total > 0 && has('paymentAccounts') ? quote.quote.accounts : [];
   const account = quote.quote?.account;
@@ -372,7 +384,8 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
     if (has('cameraLight') && light !== undefined) handlers.l = toggleLight;
     if (quoteFailed) handlers.r = retry;
     if (event.key === 'Backspace' && event.shiftKey) handlers.Backspace = putAllBack;
-    if (!only && !event.repeat) handlers.Enter = () => void save();
+    if (!only && !event.repeat && !staff.on) handlers.Enter = () => void save();
+    if (has('staffMode') && !event.repeat) handlers.m = () => turnStaff(!staff.on);
     const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
     if (!handler) return;
     event.preventDefault();
@@ -446,7 +459,8 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
             {!outfits && <BodyRows sections={shown} active={active} onOpen={openSection} />}
           </ul>
           <div ref={setFoot}>
-            {!only && (
+            {!only && staff.on && <StaffTill stock={staff.stock} onDone={() => turnStaff(false)} />}
+            {!only && !staff.on && (
               <Till
                 legacyCart={legacyCart}
                 changed={pieceChanged(initial, data)}
@@ -455,6 +469,7 @@ function OpenRoom({ visit, editor, clothesOff, actions }: OpenRoomProps) {
                 onLeave={() => void leave()}
                 onAccount={() => void nextAccount()}
                 onPutAllBack={putAllBack}
+                onStaff={has('staffMode') ? () => turnStaff(true) : undefined}
               />
             )}
           </div>

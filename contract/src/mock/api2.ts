@@ -2,6 +2,7 @@
 // outfit management. The mock plays the server here: it prices pieces, so the UI never has to.
 import type { AppearanceSettings, PedAppearance } from "../appearance";
 import type { CartLine, CartLineStatus, EditorMenu, Quote } from "../api2";
+import type { StaffArms } from "../staff";
 import type { ClothingItemsSettings } from "../clothingItems";
 import { clothingPieceStatus } from "../clothingItems";
 import type { MockHandlers } from "./index";
@@ -132,7 +133,38 @@ export function api2Handlers({ menu, accounts, ped, settings, onDiscard, onWear 
   const MOCK_COLOURS = ["Black", "White", "Gray", "Navy", "Red", "Olive", "Tan", "Sky"];
   const MOCK_GARMENTS = ["Fitted Tee", "Bomber", "Hoodie", "Parka", "Polo", "Leather Jacket", "Canvas Hat", "Biker"];
 
+  // Staff mode: every seventh piece is not sold; the arms of a top are its number modulo 15
+  const hidden = new Map<string, Set<number>>();
+  const chosenArms = new Map<number, number>();
+  const hiddenOf = (kind: string, id: number) => {
+    const key = `${kind}:${id}`;
+    if (!hidden.has(key)) hidden.set(key, new Set(Array.from({ length: 12 }, (_, index) => index * 7 + 3)));
+    return hidden.get(key)!;
+  };
+  const wornDrawable = (id: number) => ped.current.components.find((component) => component.component_id === id)?.drawable ?? 0;
+  const armsOf = (top: number): StaffArms =>
+    chosenArms.has(top) ? { source: "staff", drawable: chosenArms.get(top) } : top % 5 === 0 ? { source: "none" } : { source: "forced", drawable: top % 15 };
+
   return {
+    appearance_staff_mode: () => ({ success: true, stock: true, appearanceSettings: settings(), appearanceData: structuredClone(ped.current) }),
+    appearance_staff_slot: ({ kind, id }) => ({
+      hidden: [...hiddenOf(kind, id)],
+      ...(kind === "component" && id === 11 && { arms: armsOf(wornDrawable(11)) }),
+    }),
+    appearance_staff_stock: ({ kind, id, drawables, sold }) => {
+      const list = hiddenOf(kind, id);
+      for (const drawable of drawables) {
+        if (sold) list.delete(drawable);
+        else list.add(drawable);
+      }
+      return { success: true, hidden: [...list] };
+    },
+    appearance_staff_arms: ({ reset }) => {
+      const top = wornDrawable(11);
+      if (reset) chosenArms.delete(top);
+      else chosenArms.set(top, wornDrawable(3));
+      return { success: true, arms: armsOf(top), appearanceSettings: settings(), appearanceData: structuredClone(ped.current) };
+    },
     appearance_get_cart: () => {
       if (!shop) return {};
       const lines = menu === "clothing" || menu === "wardrobe" ? changedLines(ped, menu, settings().clothingItems) : [];

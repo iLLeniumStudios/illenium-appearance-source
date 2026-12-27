@@ -326,6 +326,8 @@ export function installMockNui(options: MockNuiOptions = {}): MockNui {
         !!uiReady?.features.includes(feature) &&
         // Like Lua: clothing items only when Config.ClothingItems is enabled (mockClothingItems=off: a classic paid shop)
         (feature !== "clothingItems" || clothingItems !== null) &&
+        // Like Lua: staff mode belongs to the clothing stores
+        (feature !== "staffMode" || menu === "clothing") &&
         // Like Lua: more than one account to offer
         (feature !== "paymentAccounts" || accounts.length > 1);
     }

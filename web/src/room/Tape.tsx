@@ -33,6 +33,8 @@ interface TapeProps {
   onIndex: (index: number) => void;
   pins: ReadonlySet<number>;
   owned: ReadonlySet<number> | undefined;
+  /** Staff mode: pieces the store does not sell */
+  hidden: ReadonlySet<number> | undefined;
   /** The piece the visit started with */
   initial: number;
   /** The screen, in the page's pixels */
@@ -65,6 +67,7 @@ export function Tape({
   onIndex,
   pins,
   owned,
+  hidden,
   initial,
   width,
   height,
@@ -196,6 +199,7 @@ export function Tape({
             value % 10 === 0 && !(i > 0 && list[i - 1] % 10 === 0) && 'is-ten',
             value === initial && 'is-worn',
             owned?.has(value) && 'is-owned',
+            hidden?.has(value) && 'is-hidden',
           )}
           style={{ left: i * STEP }}
         >
@@ -205,7 +209,7 @@ export function Tape({
       );
     }
     return shown;
-  }, [from, half, last, list, pins, owned, initial]);
+  }, [from, half, last, list, pins, owned, hidden, initial]);
 
   return (
     <div className="rm-tape">

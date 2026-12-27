@@ -3,6 +3,7 @@ import { isFeatureEnabled, type DisplayPayload, type UIFeature } from '@illenium
 import type { ClothesOff, EditorActions, EditorData } from '../editor/useEditor';
 import type { ThumbnailStore } from '../editor/thumbnails';
 import type { QuoteState } from '../editor/useQuote';
+import type { Staff } from './useStaff';
 
 /** The open part's own keys; returns true when it used the key */
 export type KeyHandler = (event: KeyboardEvent) => boolean;
@@ -16,6 +17,7 @@ export interface RoomContextValue {
   has: (feature: UIFeature) => boolean;
   thumbnails: ThumbnailStore;
   quote: QuoteState;
+  staff: Staff;
   /** The open part's own keys (pieces, colours, favourite, search) */
   keysRef: { current: KeyHandler | undefined };
 }

@@ -14,10 +14,12 @@ interface TillProps {
   onLeave: () => void;
   onAccount: () => void;
   onPutAllBack: () => void;
+  /** undefined: not staff */
+  onStaff?: () => void;
 }
 
 /** What it costs, from which account, paying and leaving. The server prices and refuses; this only shows it. */
-export function Till({ legacyCart, changed, busy, onSave, onLeave, onAccount, onPutAllBack }: TillProps) {
+export function Till({ legacyCart, changed, busy, onSave, onLeave, onAccount, onPutAllBack, onStaff }: TillProps) {
   const { ui } = useLocales();
   const { editor, display, quote, has } = useRoom();
   const { quote: current, failed, retry } = quote;
@@ -77,7 +79,28 @@ export function Till({ legacyCart, changed, busy, onSave, onLeave, onAccount, on
             <KeyCap>⇧⌫</KeyCap>
           </button>
         )}
+        {/* The key works all the time; the row has room for one of the two */}
+        {!changed && onStaff && (
+          <button type="button" className="rm-link" onClick={onStaff}>
+            {ui.staff.title}
+            <KeyCap>M</KeyCap>
+          </button>
+        )}
       </div>
+    </footer>
+  );
+}
+
+/** Nothing is bought in staff mode: what it does, and the way out */
+export function StaffTill({ stock, onDone }: { stock: boolean; onDone: () => void }) {
+  const { ui } = useLocales();
+  return (
+    <footer className="rm-till is-staff">
+      <h3>{ui.staff.title}</h3>
+      <p className="rm-till__note">{stock ? ui.staff.note : ui.staff.noStore}</p>
+      <Act hotkey="Esc" onClick={onDone}>
+        {ui.staff.done}
+      </Act>
     </footer>
   );
 }

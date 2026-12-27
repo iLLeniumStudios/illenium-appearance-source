@@ -1270,6 +1270,214 @@
   gap: 5px;
 }
 
+/* ---- Staff mode of a store: its stock and the arms of the tops ---- */
+.rm-staff {
+  display: flex;
+  border-radius: 4px;
+  background: var(--rm-face);
+  box-shadow: inset 0 3px 0 var(--il-accent-solid);
+}
+
+.rm-staff.is-below {
+  height: 122px;
+  margin-top: 14px;
+}
+
+.rm-staff.is-side {
+  position: absolute;
+  top: 48px;
+  right: 48px;
+  z-index: 5;
+  flex-direction: column;
+  width: 420px;
+  animation: rm-rise 260ms var(--il-ease) backwards;
+}
+
+.rm-staff__part {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+.rm-staff.is-below .rm-staff__part + .rm-staff__part {
+  flex: 0 0 auto;
+  border-left: 1px solid var(--il-border-strong);
+}
+
+/* The count and its filter, then the two for everything */
+.rm-staff.is-side .rm-staff__count {
+  flex: 1 0 calc(100% - 170px);
+}
+
+.rm-staff.is-side .rm-staff__count ~ .rm-quiet {
+  justify-content: center;
+  flex: 1 0 auto;
+}
+
+/* A narrow wall: the arms stand under the stock */
+.rm-staff.is-below.is-narrow {
+  flex-direction: column;
+  height: auto;
+}
+
+.rm-staff.is-below.is-narrow .rm-staff__part + .rm-staff__part {
+  border-top: 1px solid var(--il-border-strong);
+  border-left: 0;
+}
+
+.rm-staff.is-side .rm-staff__part + .rm-staff__part {
+  border-top: 1px solid var(--il-border-strong);
+}
+
+.rm-staff__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rm-staff .rm-quiet {
+  height: 38px;
+  padding: 0 10px;
+  background: rgba(140, 146, 166, 0.2);
+  font-size: 16px;
+}
+
+.rm-staff .rm-quiet[aria-pressed='true'] {
+  background: var(--il-accent-solid);
+}
+
+.rm-staff__count {
+  margin-right: auto;
+  color: var(--il-text-muted);
+  font: 600 16px / 1 var(--rm-display);
+}
+
+.rm .rm-staff__switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  font: 700 22px / 1 var(--rm-display);
+}
+
+.rm-staff__switch b {
+  margin-right: auto;
+}
+
+.rm-staff__switch i {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 28px;
+  border-radius: 14px;
+  background: rgba(140, 146, 166, 0.35);
+  transition: background 140ms ease-out;
+}
+
+.rm-staff__switch i::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 140ms ease-out;
+}
+
+.rm-staff__switch[aria-checked='true'] i {
+  background: #2f9a63;
+}
+
+.rm-staff__switch[aria-checked='true'] i::after {
+  transform: translateX(26px);
+}
+
+.rm-staff__arms {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+}
+
+.rm-staff__arms > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.rm-staff__arms b {
+  font: 700 20px / 1 var(--rm-display);
+}
+
+.rm-staff__arms small {
+  color: var(--il-text-muted);
+  font: 600 15px / 1 var(--rm-display);
+}
+
+.rm-staff__arms strong {
+  min-width: 52px;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Not sold: the piece steps back, a red bar crosses it */
+.rm-goods.is-hidden .rm-garment,
+.rm-goods.is-hidden .rm-ticket {
+  opacity: 0.32;
+}
+
+.rm-goods.is-hidden .rm-goods__price {
+  color: #a3272f;
+  text-decoration: line-through;
+}
+
+.rm-goods.is-hidden::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 7px;
+  background: #cf3040;
+}
+
+.rm-mark.is-hidden {
+  color: rgba(74, 58, 18, 0.45);
+  text-decoration: line-through;
+}
+
+.rm-mark.is-hidden::before {
+  height: 34px;
+  background: #cf3040;
+}
+
+.rm-tag.is-hidden .rm-tag__n {
+  color: #a3272f;
+}
+
+.rm-till.is-staff h3 {
+  padding: 0;
+}
+
+.rm-till.is-staff {
+  box-shadow: inset 0 3px 0 var(--il-accent-solid);
+}
+
+.rm-till__note {
+  color: var(--il-text-muted);
+  font: 600 17px / 1.25 var(--rm-display);
+}
+
 /* ---- Dye: palettes, strength, fade ---- */
 .rm-dye {
   display: flex;
